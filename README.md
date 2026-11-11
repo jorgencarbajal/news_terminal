@@ -1,123 +1,35 @@
-# Market Risk Terminal
+# News Terminal
 
-## Goal
+## What this is
 
-Build a private market-risk dashboard that runs locally on a Raspberry Pi and is accessible from a phone on the same home network.
+A daily fear/greed index (0–100) built from financial news headlines.
 
-The app should help identify recent news that may be driving markets, with a focus on geopolitical, macro, energy, credit, trade, and policy events. It should avoid getting dominated by company-specific earnings noise.
+Each day, headlines are scored for sentiment and grouped into topics. The sentiment becomes the index. The topics explain it, e.g., "today is 28 (fear), and most of that fear came from tariff news."
 
-## Current direction
+This started as a final project for a data analysis class and is the base for a feature in a future SPY trading model.
 
-Keep the first version simple and local.
+## The question
 
-- Use Python as the main language
-- Use SQLite for local storage
-- Use Streamlit for the first dashboard
-- Use local classification rules before adding AI or external classifiers
-- Focus on recent market-moving news
-- Add external data/news APIs later as replaceable source adapters
+**Is news correlated with market fear (VIX), and does it move first?**
 
-Finnhub or similar financial/news APIs may be useful later, but the project should not start by depending on one API. The first priority is to build the core pipeline and data shape.
+We compare daily changes in the index to daily changes in the VIX using Pearson correlation, both on the same day and with the news shifted a few days earlier.
 
-## Phase 1 MVP
-
-- Create a small Python project structure
-- Define the SQLite schema for stored articles/events
-- Add manual seed data for initial testing
-- Classify headlines with simple local rules
-- Map articles/events to affected assets
-- Display recent items in a Streamlit dashboard
-- Run locally on a Raspberry Pi
-- Make the dashboard accessible from a phone through the Pi's local IP address
-- No public website, login system, or domain required yet
-
-## Core pipeline
+## How it works
 
 ```text
-news source or manual seed
-        -> stored article/event in SQLite
-        -> local category and asset rules
-        -> risk/freshness scoring
-        -> Streamlit dashboard
+historical + live headlines
+   -> clean and dedupe
+   -> sentiment per headline (FinBERT)
+   -> topics per day (embeddings + clustering)
+   -> LLM writes a label and summary per topic
+   -> daily fear/greed index
+   -> analysis + website
 ```
 
-## Initial data model
+## Stack
 
-The first stored unit should be an article/event record.
-
-Likely fields:
-
-- headline
-- source
-- url
-- published_at
-- summary
-- category
-- affected_assets
-- risk_score
-- freshness_score
-- noise_score
-- is_active
-- notes
-- created_at
-
-## Event categories
-
-- geopolitical
-- macro
-- energy
-- banking/credit
-- trade/sanctions
-- company-specific
-- earnings/noise
-
-## Assets to track
-
-- SPY
-- QQQ
-- VIX
-- oil
-- gold
-- USD
-- sector ETFs
-
-## Dashboard views
-
-The first dashboard should prioritize recent, market-relevant information.
-
-- top recent events
-- risk scores
-- affected assets
-- category labels
-- recent headlines
-- notes
-
-## Initial stack
-
-- Python
-- SQLite
-- pandas
-- requests
-- Streamlit
-
-## Later considerations
-
-Possible future additions:
-
-- Finnhub or another financial news API
-- RSS/news source adapters
-- AI-assisted classification
-- grouped themes/events from multiple articles
-- alerts for high-risk recent events
-- richer charts and asset impact views
-- FastAPI and custom frontend if Streamlit becomes limiting
-
-## Deployment target
-
-Raspberry Pi running on the home network.
-
-Run command:
-
-```bash
-streamlit run app.py --server.address 0.0.0.0 --server.port 8501
-```
+- Python, Postgres + pgvector (on kepler)
+- sentence-transformers, BERTopic (UMAP + HDBSCAN), FinBERT
+- pandas, scipy, Jupyter
+- LLM API for summaries (local model later)
+- Website on markets.jorgecarbajal.dev
