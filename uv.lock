@@ -438,7 +438,7 @@ wheels = [
 ]
 
 [[package]]
-name = "news-dashboard"
+name = "news-terminal"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

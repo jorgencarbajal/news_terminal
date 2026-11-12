@@ -13,7 +13,7 @@ trading session to support daily clustering?
 
 Run from the repo root:
 
-    uv run news_terminal/scripts/check_news_coverage.py
+    uv run scripts/check_news_coverage.py
 
 For each test day it pulls all news in the session window (4:00 pm ET on the
 previous trading day -> 4:00 pm ET on the day), caches the raw JSON under
@@ -47,9 +47,9 @@ import holidays
 import requests
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw" / "coverage_check"
-RULES_PATH = ROOT / "news_terminal" / "src" / "news_terminal" / "rules.py"
+RULES_PATH = ROOT / "src" / "news_terminal" / "rules.py"
 
 ET = ZoneInfo("America/New_York")
 SESSION_CLOSE_HOUR = 16

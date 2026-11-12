@@ -38,5 +38,5 @@ A daily news fear/greed index (0–100) built from financial headlines. See `REA
 ## Environment
 
 - Windows, Python 3.12, managed with uv. Run things from the repo root with `uv run`.
-- Package code lives in `news_terminal/src/news_terminal/`; scripts are in `news_terminal/scripts/`.
+- Package code lives in `src/news_terminal/`; one-off scripts are in `scripts/`; tests go in `tests/`, notebooks in `notebooks/`.
 - The Windows console shows `�` for characters it can't display. Check suspected encoding problems in Python (look at the code points), not from terminal output.

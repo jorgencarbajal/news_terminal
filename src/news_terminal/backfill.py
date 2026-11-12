@@ -43,8 +43,8 @@ from news_terminal.sources.alpaca import (
     window_params,
 )
 
-# backfill.py -> news_terminal (package) -> src -> news_terminal -> repo root
-ROOT = Path(__file__).resolve().parents[3]
+# backfill.py -> news_terminal (package) -> src -> repo root
+ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RAW_DIR = ROOT / "data" / "raw" / "alpaca" / "news"
 DEFAULT_START = date(2015, 1, 1)  # earliest Alpaca news
 
