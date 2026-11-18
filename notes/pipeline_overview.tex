@@ -1,0 +1,883 @@
+\documentclass[11pt]{article}
+
+% ---------------------------------------------------------------
+% News Fear/Greed Index: how it works
+% Paste into Overleaf as-is (compiles with pdfLaTeX, no .bib file needed).
+% ---------------------------------------------------------------
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{4pt}
+
+% A shaded box for "in plain English" asides
+\newcommand{\plain}[1]{%
+  \par\smallskip\noindent\fcolorbox{black!25}{black!4}{%
+  \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{In plain English:} #1}}\par\smallskip}
+
+% Shared TikZ styles
+\tikzset{
+  box/.style={draw, rounded corners, align=center, font=\footnotesize,
+              minimum height=1.3cm, text width=2.1cm},
+  sbox/.style={box, text width=1.75cm},
+  later/.style={box, dashed},
+  arr/.style={-{Stealth}, thick},
+  note/.style={font=\scriptsize, align=center}
+}
+
+\title{News Fear/Greed Index\\[4pt] \large How the pipeline works, from headlines to a 0--100 score}
+\author{Jorge Carbajal}
+\date{November 2026 (living document)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This project turns financial news headlines into a single daily number, a
+\emph{fear/greed index} from 0 (extreme fear) to 100 (extreme greed), and then
+explains \emph{what drove} that number on any given day. Two machine learning
+models do the heavy lifting: \textbf{FinBERT} reads each headline and scores how
+positive or negative it sounds, and \textbf{BERTopic} groups headlines into
+topics so the score can be broken down (``most of today's fear came from the
+tariff story''). The research question is whether this text-only index tracks,
+or even leads, market-based fear such as the VIX. This document explains each
+step in plain language and is meant for readers with only a surface-level
+familiarity with machine learning.
+\end{abstract}
+
+\tableofcontents
+\bigskip
+
+% ===============================================================
+\section{The big picture}
+% ===============================================================
+
+\subsection{The question}
+
+\textbf{Does a fear/greed index built only from news text track or lead market-based fear?}
+
+\begin{itemize}
+  \item \textbf{$H_0$ (null hypothesis):} changes in the text index have no relationship with changes in market fear.
+  \item \textbf{$H_1$ (alternative):} changes in the text index are correlated with, or come \emph{before}, changes in market fear.
+\end{itemize}
+
+Market fear is measured three free ways: the VIX (the stock market's
+``fear gauge''), the high-yield credit spread (FRED series
+\texttt{BAMLH0A0HYM2}), and daily SPY returns.
+
+\subsection{The pipeline at a glance}
+
+Figure~\ref{fig:pipeline} shows every step. The top row gets the data and
+cleans it. The middle row figures out \emph{what the news is about}. The
+bottom row figures out \emph{how the news feels}, combines it into the index,
+and tests it.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+  % Row 1: getting and preparing the data
+  \node[box] (api)   at (0,0)     {Alpaca News API\\(Benzinga feed)};
+  \node[box] (dl)    at (2.7,0)   {Backfill downloader\\(2015 to yesterday)};
+  \node[box] (raw)   at (5.4,0)   {Raw files\\(one \texttt{.json.gz} per UTC day)};
+  \node[box] (clean) at (8.1,0)   {Cleaning + tags\\(sessions, dedupe)};
+  \node[box] (store) at (10.8,0)  {Parquet tables};
+
+  % Row 2: what the news is about
+  \node[box]   (emb)   at (10.8,-2.4) {Sentence embeddings\\(MiniLM)};
+  \node[box]   (topic) at (8.1,-2.4)  {BERTopic\\(UMAP + HDBSCAN)};
+  \node[box]   (llm)   at (5.4,-2.4)  {LLM topic labels};
+  \node[later] (web)   at (2.7,-2.4)  {Website\\(gauge, topics, timeline)};
+
+  % Row 3: how the news feels
+  \node[box] (fin)      at (10.8,-4.8) {FinBERT sentiment\\(per headline)};
+  \node[box] (index)    at (8.1,-4.8)  {Fear/greed index + topic breakdown};
+  \node[box] (analysis) at (5.4,-4.8)  {Analysis vs.\\VIX, SPY, credit};
+
+  \draw[arr] (api) -- (dl);
+  \draw[arr] (dl) -- (raw);
+  \draw[arr] (raw) -- (clean);
+  \draw[arr] (clean) -- (store);
+
+  \draw[arr] (store) -- (emb);
+  \draw[arr] (store.east) -- ++(0.45,0) |- (fin.east);
+
+  \draw[arr] (emb) -- (topic);
+  \draw[arr] (topic) -- (llm);
+  \draw[arr, dashed] (llm) -- (web);
+  \draw[arr] (topic) -- node[note, right] {topic of\\each headline} (index);
+
+  \draw[arr] (fin) -- (index);
+  \draw[arr] (index) -- (analysis);
+  \draw[arr, dashed] (index.south) -- ++(0,-0.5) -| (web.south);
+
+  \node[note, anchor=west] at (-1.05,-6.5) {Solid = class project. \quad Dashed = website (built last).};
+\end{tikzpicture}}
+\caption{The full pipeline. Data flows left to right on the top row, then
+splits into two branches: topics (middle) and sentiment (bottom). They join
+again at the index, which needs both the score and the topic of every headline.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Which steps use machine learning?}
+
+Only three boxes contain a trained model, and \textbf{no model is trained in
+this project}: every model is downloaded and used as-is (this is called
+\emph{inference}).
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lllX@{}}
+\toprule
+Step & Tool & Neural network? & What it does \\
+\midrule
+Sentiment  & FinBERT              & Yes (12-layer transformer) & Reads a headline, outputs P(positive), P(negative), P(neutral). \\
+Embeddings & Sentence-transformer & Yes (6-layer transformer)  & Turns a headline into 384 numbers; similar meaning gives similar numbers. \\
+Dim.\ reduction & UMAP            & No (graph algorithm)       & Squashes 384 numbers down to about 5, keeping neighbors close. \\
+Clustering & HDBSCAN              & No (density algorithm)     & Finds groups of headlines packed close together; the rest is ``noise.'' \\
+Keywords   & c-TF-IDF             & No (word counting)         & Picks the words that make each group distinct. \\
+Labels     & LLM (API)            & Yes (large model)          & Writes a short human-readable name and summary per topic. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ===============================================================
+\section{Data: getting the headlines}
+% ===============================================================
+
+\subsection{Source}
+
+The historical data (the \emph{backfill}) comes from the Alpaca news API
+(\texttt{/v1beta1/news}), which serves the full Benzinga news feed back to
+2015-01-01. The API allows 200 requests per minute and returns 50 articles per
+page; longer results are split into pages linked by a \texttt{page\_token}.
+
+\subsection{How it is downloaded}
+
+\begin{itemize}
+  \item The downloader saves the \emph{full} API response, untouched, one UTC
+        day per file: \texttt{data/raw/alpaca/news/YYYY/YYYY-MM-DD.json.gz}.
+  \item A day counts as done when its file exists. Files are written to a
+        \texttt{.tmp} name first and renamed at the end, so a crash never
+        leaves a half-written file that looks complete.
+  \item Data already on disk is never fetched again.
+  \item Raw data stays out of git, because it is licensed content.
+\end{itemize}
+
+\subsection{A subtle timing problem: \texttt{updated\_at} vs.\ \texttt{created\_at}}
+
+Every article has two timestamps: when it was first published
+(\texttt{created\_at}) and when it was last edited (\texttt{updated\_at}).
+Alpaca filters and sorts by \texttt{updated\_at}, so the raw files are grouped
+by \emph{last-edit} day. Cleaning must regroup every article by
+\texttt{created\_at}, because that is when the news first existed.
+
+\plain{If a story from Monday is corrected on Wednesday, Alpaca files it under
+Wednesday. We move it back to Monday, the day the market could first have
+reacted to it.}
+
+Most ``edits'' are not real: 40\% of articles have identical timestamps and
+57\% differ by under a minute (Benzinga's system stamping the article twice).
+About 3\% differ by more than a minute, and about 1.7\% were edited an hour or
+more after publishing. Late edits could carry \emph{hindsight} (a headline
+rewritten after the outcome was known), so those rows are flagged and checked
+separately (Section~\ref{sec:cleaning}).
+
+\subsection{What a ``day'' means: the market session}
+
+A day is a \textbf{market session}: from the previous trading day's real NYSE
+close to this day's real close. On early-close days (like the day after
+Thanksgiving) the close is 1:00 pm, not 4:00 pm. News from weekends and holidays
+rolls into the next session. This keeps the comparison with VIX and SPY honest:
+a headline is only counted on a day when the market could have reacted to it.
+
+\subsection{What the data looks like}
+
+The full backfill (2015-01-01 to 2026-11-11) has \textbf{2,298,634 unique
+articles} in 4,333 day files (237 MB compressed):
+\begin{itemize}
+  \item \textbf{Volume:} the median calendar day has 508 articles (busiest:
+        6,033). Volume roughly doubles over the period, from about 108k--139k
+        per year in 2015--2019 to 220k--265k per year from 2021 on.
+  \item \textbf{Headline length:} median 12 words (90\% are 21 words or fewer,
+        from a 10-session sample).
+  \item \textbf{Summaries are missing for the first five years:} 0\% of
+        articles have one in 2015--2019, then 15--38\% per year from 2020 on.
+  \item \textbf{Mix:} about 25\% are analyst ratings and price targets, about
+        11\% are earnings, and about 17\% come from ``Benzinga Insights''
+        (mostly auto-generated templates like ``12 Health Care Stocks Moving
+        In\ldots'').
+  \item The \texttt{source} field is blank on about 29\% of items, so the
+        adapter sets the source itself.
+\end{itemize}
+
+\plain{Because summaries are missing for the early years, the index scores the
+\textbf{headline only}. Mixing in summaries would make the index behave
+differently after 2020 for reasons that have nothing to do with the news.
+The doubling in volume is also why the index uses \emph{averages} and a
+\emph{relative} scale, never raw counts.}
+
+% ===============================================================
+\section{Cleaning and tagging}
+\label{sec:cleaning}
+% ===============================================================
+
+Cleaning follows one rule: \textbf{tag rows, never drop them.} Filtering
+happens later, at query time, so the rules can change without re-running
+anything and without losing data.
+
+\begin{itemize}
+  \item \textbf{Normalize text:} HTML, whitespace, encoding.
+  \item \textbf{Deduplicate:} the same article can appear in more than one raw
+        file if it was edited after its day was fetched. Rows are kept by
+        (\texttt{id}, \texttt{updated\_at}), and cleaning picks one version
+        (default: the earliest one we have, which has the least hindsight).
+  \item \textbf{Assign a market session} from \texttt{created\_at} using an
+        exchange calendar with real close times.
+  \item \textbf{Add versioned tags} (each tag records which rule version made it):
+    \begin{itemize}
+      \item \texttt{template}: auto-generated, fill-in-the-blank headlines
+      \item \texttt{rating}: analyst ratings and price targets
+      \item \texttt{earnings}: earnings reports and estimates
+      \item \texttt{macro} (with reasons): economy-wide news (Fed, inflation, tariffs, jobs\ldots)
+      \item \texttt{edit\_gap\_s}: seconds between \texttt{created\_at} and \texttt{updated\_at}
+      \item \texttt{late\_edit}: edited after the article's session closed
+    \end{itemize}
+\end{itemize}
+
+Each stored record has: headline, summary, source, URL, tickers,
+\texttt{published\_at} and \texttt{collected\_at} (both UTC, separate columns),
+and a hash of the text. Full paywalled article text is never stored.
+
+% ===============================================================
+\section{Sentiment: how FinBERT scores a headline}
+% ===============================================================
+
+\subsection{What is a neural network?}
+
+A neural network is a long chain of simple math steps: multiply the inputs by
+some numbers (\emph{weights}), add them up, and pass the result through a
+simple squashing function. Stack many of these \emph{layers} and the network
+can learn very complicated patterns. FinBERT has about 110 million weights.
+They were set during \emph{training}: show the network an example, compare its
+answer to the right one, and nudge every weight slightly so the answer gets a
+bit better. Repeat millions of times.
+
+\subsection{What is BERT, and what makes FinBERT ``Fin''?}
+
+BERT is a \emph{transformer}, a type of neural network built for language.
+Its key idea is \emph{attention}: when it processes a word, it looks at every
+other word in the sentence to decide what that word means \emph{here}. (In
+``shares fall'' vs.\ ``fall guidance'' the word ``fall'' means different
+things.) BERT repeats this 12 times, building a richer understanding of the
+sentence at every layer.
+
+FinBERT \cite{araci2019} was built in three stages (Figure~\ref{fig:finbert-train}):
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=0.6cm]
+  \node[box, text width=3.6cm] (s1) {\textbf{1. Pre-training (Google)}\\Read Wikipedia + books; learn
+        language by filling in hidden words.};
+  \node[box, text width=3.6cm, right=of s1] (s2) {\textbf{2. Further pre-training}\\Read 46,000 Reuters financial
+        articles (2008--2010); learn finance vocabulary.};
+  \node[box, text width=3.6cm, right=of s2] (s3) {\textbf{3. Fine-tuning}\\Learn the actual task from 4,845
+        labeled sentences (Financial PhraseBank).};
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+\end{tikzpicture}}
+\caption{How FinBERT was trained. We download the finished result and only run
+it; we do not repeat any of these stages.}
+\label{fig:finbert-train}
+\end{figure}
+
+\textbf{Financial PhraseBank} \cite{malo2014} is the dataset that taught
+FinBERT its three labels: 4,845 sentences from financial news, each labeled
+positive, negative or neutral by 16 people with finance backgrounds. The
+annotators were asked \emph{how the sentence might affect the mentioned
+company's stock price}. About 59\% of sentences are neutral.
+
+\subsection{Step by step: from a headline to three probabilities}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=0.35cm]
+  \node[sbox] (h)   {Headline\\(plain text)};
+  \node[sbox, right=of h]   (tok) {Tokenizer\\(text to about 20 word pieces)};
+  \node[sbox, right=of tok] (enc) {BERT encoder\\(12 attention layers)};
+  \node[sbox, right=of enc] (cls) {Summary vector\\(768 numbers)};
+  \node[sbox, right=of cls] (head){Classifier layer + softmax};
+  \node[sbox, right=of head](out) {3 probabilities $\to$ one score};
+  \draw[arr] (h) -- (tok);
+  \draw[arr] (tok) -- (enc);
+  \draw[arr] (enc) -- (cls);
+  \draw[arr] (cls) -- (head);
+  \draw[arr] (head) -- (out);
+\end{tikzpicture}}
+\caption{What happens inside FinBERT for one headline.}
+\label{fig:finbert}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Tokenizer.} The headline is split into word pieces the model
+        knows (``downgrades'' might become ``down'' + ``\#\#grades'') and each
+        piece becomes an ID number. A special \texttt{[CLS]} token is added at
+        the start.
+  \item \textbf{BERT encoder.} The 12 attention layers turn every token into
+        768 numbers that describe it \emph{in context}.
+  \item \textbf{Summary vector.} The 768 numbers at the \texttt{[CLS]} position
+        act as a summary of the whole headline.
+  \item \textbf{Classifier layer.} One final layer turns those 768 numbers into
+        3 raw scores (called \emph{logits}), one per label.
+  \item \textbf{Softmax.} Turns the 3 raw scores into probabilities that are
+        all positive and add up to 1.
+\end{enumerate}
+
+The model's output always comes in the same fixed order. The model's
+configuration file includes a small lookup table (\texttt{id2label}) that says
+which position is which. For \texttt{ProsusAI/finbert} it is
+0~=~positive, 1~=~negative, 2~=~neutral. The code reads this table instead of
+assuming the order.
+
+\subsection{From three labels to a score between $-1$ and $+1$}
+
+FinBERT is a 3-label classifier, but because it gives \emph{probabilities} and
+not just a label, a continuous score falls out naturally:
+\[
+  s \;=\; P(\text{pos}) - P(\text{neg}), \qquad -1 \le s \le +1 .
+\]
+If we think of positive as $+1$, neutral as $0$ and negative as $-1$, this is
+the \emph{expected value} (probability-weighted average) of the label. Uncertain
+or neutral headlines are pulled toward 0 automatically.
+
+\begin{center}
+\begin{tabular}{@{}lccc r@{}}
+\toprule
+Example headline (illustrative) & P(pos) & P(neg) & P(neu) & score \\
+\midrule
+``Company X raises full-year guidance''    & 0.70 & 0.05 & 0.25 & $+0.65$ \\
+``Company X to present at conference''     & 0.10 & 0.15 & 0.75 & $-0.05$ \\
+``Company X shares plunge after recall''   & 0.02 & 0.95 & 0.03 & $-0.93$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+All three probabilities are stored for every headline, not just the score. That
+way any other scoring formula can be tried later without running the model
+again.
+
+\subsection{Why FinBERT and not an LLM?}
+
+A large language model has read about how past events turned out. Asked to
+score a 2020 headline, it might ``know'' what happened next and score it with
+hindsight, which would make the backfill look more predictive than it really
+is. FinBERT's finance text is from about 2004--2010 and its general text
+(Wikipedia, books) from 2018 or earlier, so for most of our period it has no
+idea how things turned out and reacts only to the \emph{tone of the words}.
+(Headlines from 2015--2018 could overlap slightly with its general text; worth
+one line in the limitations.)
+
+\subsection{Known weaknesses}
+
+\begin{itemize}
+  \item \textbf{Company sentiment, not market fear.} The labels were about one
+        company's stock. ``Bank lowers price target on X'' will score
+        negative even though it says little about the market. With about a
+        quarter of the feed being ratings, the tags matter a lot
+        (Section~\ref{sec:rows}).
+  \item \textbf{It can't do math.} The paper's most common error: ``Pre-tax
+        loss totaled 0.3 million, compared to a loss of 2.2 million'' was
+        scored negative, though the loss shrank. Benzinga headlines are full
+        of numbers (``EPS \$1.20 beats \$1.10 estimate'').
+  \item \textbf{Positive vs.\ neutral is the hard line.} Even human annotators
+        agreed only 75\% of the time on positive vs.\ neutral, compared with
+        98.7\% on positive vs.\ negative.
+  \item \textbf{Older language.} Its finance text is from about 2004--2010, so
+        newer terms may be misread.
+  \item \textbf{Neutral dominates.} Most headlines will be mostly neutral, so
+        the daily average sits in a narrow band near 0. Section~\ref{sec:index}
+        explains how the index handles this.
+\end{itemize}
+
+\subsection{Checking it on our data}
+
+The paper's accuracy (86\% overall, 97\% on sentences all annotators agreed on)
+was measured on PhraseBank, not on our headlines. To measure it on our data:
+hand-label about 200 of our own headlines as fear / neutral / greed (the
+\texttt{samples.csv} file already has 569 candidates and an empty
+\texttt{my\_label} column), run FinBERT on the same headlines, and report how
+often they agree.
+
+% ===============================================================
+\section{Topics: how BERTopic groups headlines}
+% ===============================================================
+
+The index says \emph{how} the news feels. BERTopic \cite{grootendorst2022} says
+\emph{what it is about}, so we can explain what moved the index. BERTopic is
+not one model but a recipe of four steps (Figure~\ref{fig:bertopic}), available
+as the Python library \texttt{bertopic}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=0.35cm]
+  \node[sbox] (h)   {Headlines};
+  \node[sbox, right=of h]   (emb) {Sentence-transformer\\(384 numbers each)};
+  \node[sbox, right=of emb] (um)  {UMAP\\(384 $\to$ 5 numbers)};
+  \node[sbox, right=of um]  (hd)  {HDBSCAN\\(dense groups = topics)};
+  \node[sbox, right=of hd]  (tf)  {c-TF-IDF\\(top words per topic)};
+  \node[sbox, right=of tf]  (lab) {LLM\\(label + summary)};
+  \draw[arr] (h) -- (emb);
+  \draw[arr] (emb) -- (um);
+  \draw[arr] (um) -- (hd);
+  \draw[arr] (hd) -- (tf);
+  \draw[arr] (tf) -- (lab);
+  \node[note, below=0.15cm of emb] {neural network};
+  \node[note, below=0.15cm of um]  {not a neural net};
+  \node[note, below=0.15cm of hd]  {not a neural net};
+  \node[note, below=0.15cm of tf]  {word counting};
+\end{tikzpicture}}
+\caption{BERTopic's steps. Only the first step uses a neural network.}
+\label{fig:bertopic}
+\end{figure}
+
+\subsection{Step 1: embeddings (sentence-transformer)}
+
+A sentence-transformer \cite{reimers2019} turns each headline into a list of
+384 numbers (an \emph{embedding}). It is also a transformer, but it was trained
+for a different job than FinBERT: headlines that \emph{mean} similar things
+get similar numbers, even if they share no words (``Fed hikes rates'' and
+``Powell raises borrowing costs'' land close together).
+
+\plain{FinBERT also produces vectors inside it, but they were trained to tell
+positive from negative, not to measure how similar two headlines are. So we
+use FinBERT for \emph{feeling} and a sentence-transformer for \emph{meaning}.
+BERTopic is the recipe that takes the sentence-transformer's vectors and
+groups them.}
+
+Embeddings are computed once and saved, so the later steps can be tuned
+without re-running the neural network.
+
+\subsection{Step 2: UMAP (shrinking the numbers)}
+
+384 dimensions is too many for clustering to work well (in very high
+dimensions, everything looks roughly equally far apart). UMAP \cite{mcinnes2018}
+squashes each headline down to about 5 numbers while keeping headlines that
+were neighbors still neighbors. It is a graph-based optimization, not a neural
+network. It has some randomness, so a fixed \texttt{random\_state} is set for
+reproducible results.
+
+\subsection{Step 3: HDBSCAN (finding the groups)}
+
+HDBSCAN \cite{mcinnes2017} looks for regions where many headlines are packed
+closely together and calls each dense region a \emph{cluster} (a topic).
+Headlines in sparse areas, not close to any group, get the label $-1$
+(\emph{noise} or \emph{outlier}). It is a density algorithm, not a neural
+network. Two useful properties:
+\begin{itemize}
+  \item You do \textbf{not} choose the number of topics in advance; it finds
+        as many dense regions as exist.
+  \item The main setting is \texttt{min\_cluster\_size}: the smallest group
+        that counts as a topic.
+\end{itemize}
+Often 30--50\% of headlines end up as noise. They are still scored and still
+count in the index; in the breakdown they go into an ``unclustered'' bucket.
+BERTopic's \texttt{reduce\_outliers()} can reassign some of them to their
+nearest topic.
+
+\subsection{Step 4: c-TF-IDF (naming the groups with words)}
+
+To describe a topic, BERTopic glues all its headlines into one long document
+and asks which words are frequent \emph{in this topic} but rare \emph{across
+all topics}:
+\[
+  W_{t,c} \;=\; \mathrm{tf}_{t,c} \cdot \log\!\left(1 + \frac{A}{\mathrm{tf}_t}\right)
+\]
+where $\mathrm{tf}_{t,c}$ is how often word $t$ appears in topic $c$,
+$\mathrm{tf}_t$ is how often it appears across all topics, and $A$ is the
+average number of words per topic. Words like ``the'' score low everywhere;
+``tariff'' scores high in the trade topic.
+
+\subsection{LLM labels}
+
+Keywords like \emph{tariff, china, duties, trade} are useful but not friendly.
+An LLM reads each topic's top headlines and returns a short label and summary
+as JSON (checked against a schema; retried once, then marked failed). The
+prompt says to use only the headlines given, to avoid hindsight. Every result
+stores the model name, prompt version and raw response.
+
+\subsection{One global model, not a new model per day}
+
+There are two ways to cluster:
+\begin{itemize}
+  \item \textbf{Per-day:} cluster each session's headlines separately. Topics
+        get new IDs every day, so ``the tariff story'' on Monday and Tuesday
+        are not linked.
+  \item \textbf{Global (chosen direction):} fit one model on a sample spread
+        across all years, then assign every other headline to its nearest
+        topic with \texttt{.transform()}.
+\end{itemize}
+The global model has stable topic IDs across 11 years, which is what the
+timeline chart needs. BERTopic's \texttt{topics\_over\_time} then shows how
+each topic's keywords and size change over time (the paper's ``dynamic topic
+modeling''). It also cuts LLM labeling from roughly 20,000--35,000 calls (one
+per daily cluster) to roughly 100--300 (one per global topic). Per-day
+clusters can still be built later and compared.
+
+\subsection{Template headlines}
+
+Auto-generated templates (``12 Health Care Stocks Moving In\ldots'') look
+alike in \emph{format}, so they would form giant clusters about wording, not
+content. They are left out when the model is \emph{fit}, then assigned to
+topics afterwards with \texttt{.transform()}, so they still appear in the
+breakdown without distorting the topics.
+
+\subsection{A hindsight caveat}
+
+The global model uses the whole 2015--2026 corpus to \emph{define} its topics,
+including the future relative to any given day. That is fine for explaining
+the index and for the website. It would be lookahead if topic features were
+fed into a trading model, which would need topics fit only on past data.
+
+\subsection{Weaknesses}
+
+BERTopic assumes each document has \emph{one} topic. That is a real limitation
+for long articles but reasonable for 12-word headlines. Topic keywords come
+from word counts, so they can be repetitive (``rate, rates, hike''), which the
+LLM label smooths over.
+
+% ===============================================================
+\section{Building the index: from scores to 0--100}
+\label{sec:index}
+% ===============================================================
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=0.35cm]
+  \node[sbox] (s)   {Headline scores\\($-1$ to $+1$)};
+  \node[sbox, right=of s]   (rows) {Pick rows\\(index version)};
+  \node[sbox, right=of rows](avg)  {Average per session (or week)};
+  \node[sbox, right=of avg] (z)    {Rolling z-score\\(past 252 sessions)};
+  \node[sbox, right=of z]   (map)  {$100\,\Phi(z)$\\or percentile};
+  \node[sbox, right=of map] (out)  {Index 0--100\\+ topic shares};
+  \draw[arr] (s) -- (rows);
+  \draw[arr] (rows) -- (avg);
+  \draw[arr] (avg) -- (z);
+  \draw[arr] (z) -- (map);
+  \draw[arr] (map) -- (out);
+\end{tikzpicture}}
+\caption{Turning thousands of headline scores into one index value per session.}
+\label{fig:index}
+\end{figure}
+
+\subsection{Why not just stretch $-1..+1$ onto $0..100$?}
+
+The obvious formula, $(\text{raw}+1)\times 50$, fails. Most headlines are
+neutral, so the daily average might only range from about $-0.05$ to $+0.15$.
+The index would sit between 48 and 57 forever and never show extreme fear or
+greed. We need a scale that asks ``is today unusual?'' instead.
+
+\subsection{Step 1: the raw daily score}
+
+For session $t$ with $N_t$ headlines and scores $s_1, \dots, s_{N_t}$, the
+simplest raw score is the average:
+\[
+  \text{raw}_t \;=\; \frac{1}{N_t} \sum_{i=1}^{N_t} s_i .
+\]
+Alternatives, each stored as its own index version:
+\begin{itemize}
+  \item \textbf{Mean score} (above): simple, but diluted by neutral volume.
+  \item \textbf{Net tone:} $(\#\text{pos} - \#\text{neg}) / (\#\text{pos} + \#\text{neg})$,
+        counting each headline's most likely label; ignores neutral headlines entirely.
+  \item \textbf{Separate fear and greed:} average $P(\text{neg})$ and average
+        $P(\text{pos})$ as two series. Useful for showing ``fear rose'' and
+        ``greed fell'' separately.
+\end{itemize}
+
+\subsection{Step 2: the rolling z-score (``how unusual is today?'')}
+
+Take the raw scores from the \textbf{previous 252 sessions} (about one trading
+year), \emph{not including today}. Compute their average $\mu_t$ and standard
+deviation $\sigma_t$ (the typical size of a day-to-day difference). Then
+\[
+  z_t \;=\; \frac{\text{raw}_t - \mu_t}{\sigma_t}.
+\]
+$z_t$ says how many ``typical swings'' today is above ($+$) or below ($-$) the
+past year's normal.
+
+\plain{If over the past year the news averaged $+0.05$ and usually wandered
+about $0.04$ either way, then a day at $-0.03$ is two typical swings below
+normal: $z = (-0.03 - 0.05)/0.04 = -2$. That is a fearful day.}
+
+Only past days are used, so the index on any date uses only information that
+existed on that date (no lookahead). The window also adapts: if the feed's mix
+slowly drifts (more templates, a new writing style), the ``normal'' drifts with
+it.
+
+\subsection{Step 3: mapping z to 0--100}
+
+$\Phi$ is the standard normal \emph{cumulative distribution function}: for a
+given $z$ it gives the share of a bell curve that lies below $z$. Multiplying
+by 100 gives the index:
+\[
+  \text{Index}_t \;=\; 100 \cdot \Phi(z_t).
+\]
+
+\begin{center}
+\begin{tabular}{@{}rrl@{}}
+\toprule
+$z$ & Index & Reading \\
+\midrule
+$-2$ & 2.3  & extreme fear \\
+$-1$ & 15.9 & fear \\
+$0$  & 50.0 & a typical day for the past year \\
+$+1$ & 84.1 & greed \\
+$+2$ & 97.7 & extreme greed \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Alternative: rolling percentile rank.} Index = the percentage of the
+past 252 sessions whose raw score was lower than today's. It reads directly as
+``today is greedier than 83\% of the past year'' and does not assume a bell
+curve, which matters because news shocks produce more extreme days than a bell
+curve predicts. \textbf{Plan: compute both and compare.}
+
+\subsection{Warm-up period}
+
+The data starts 2015-01-01, so the first full 252-session window ends around
+January 2016. Two versions will be computed: (a) start the index in 2016;
+(b) start earlier with a growing window and a minimum number of days.
+
+\subsection{What 50 means}
+
+With this design, 50 means \emph{``typical compared with the past year''},
+\textbf{not} ``the news is exactly balanced between positive and negative.''
+The index is relative. A long stretch of gloomy news would slowly become the new
+normal and drift back toward 50; that is a deliberate choice (it is how most
+fear/greed gauges behave) and worth stating in the write-up.
+
+\subsection{Which headlines go in}
+\label{sec:rows}
+
+This may matter more than any formula. Options (each an index version):
+\begin{itemize}
+  \item all headlines;
+  \item all except templates, ratings and earnings;
+  \item macro-tagged headlines only.
+\end{itemize}
+Because cleaning tags rows instead of dropping them, switching between these is
+a filter, not a re-run. \emph{(Open: needs a dedicated discussion.)}
+
+\subsection{Daily or weekly?}
+
+\emph{(Open: under discussion.)} One possible approach: keep the market
+session as the base unit and roll it up to weeks, so both views come from the
+same data.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+& \textbf{Daily (session)} & \textbf{Weekly} \\
+\midrule
+Data points (2016--2026) & about 2,700 & about 560 \\
+Noise                    & higher (one odd day moves it) & lower (averages out) \\
+Lead/lag test            & can detect a 1--5 day lead & can only detect leads of a week or more \\
+Event check              & pinpoints the shock day & shock is blended into its week \\
+Statistical power        & more points, but strongly autocorrelated & fewer points, less autocorrelation \\
+Website                  & day picker, ``today's'' topics & cleaner timeline, easier to read \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Versioning}
+
+Every index row stores an \texttt{index\_version} describing every choice above
+(rows, aggregation, window, mapping, daily/weekly). Old versions are never
+overwritten, so any two versions can be compared side by side.
+
+% ===============================================================
+\section{Explaining what drives the index}
+% ===============================================================
+
+Because the raw score is an average, it splits \emph{exactly} into topics. Let
+topic $k$ have $n_k$ of the session's $N$ headlines and an average score $m_k$.
+Then
+\[
+  \text{raw}_t = \sum_k \frac{n_k}{N}\, m_k
+  \qquad\text{and}\qquad
+  z_t = \sum_k \underbrace{\frac{n_k}{N}\cdot\frac{m_k - \mu_t}{\sigma_t}}_{c_k\ =\ \text{topic $k$'s pull}} .
+\]
+Each $c_k$ is how far topic $k$ pulled the index up or down, in z units, and
+they add up exactly to $z_t$ (the ``unclustered'' bucket is one of the $k$'s).
+A topic can pull hard by being \textbf{big} ($n_k/N$ large) or by being
+\textbf{unusually negative or positive} ($m_k$ far from $\mu_t$).
+
+One catch: $\Phi$ bends the scale, so pulls add up in z units but not in index
+points. The website shows each topic's \textbf{share of the day's move}:
+$|c_k| / \sum_j |c_j|$, with a sign showing direction.
+
+\subsection{Worked example}
+
+Past-year normal: $\mu = 0.05$, $\sigma = 0.04$. Today has 1,000 headlines:
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Topic & Headlines & Avg.\ score $m_k$ & Pull $c_k$ & Share of move \\
+\midrule
+Tariffs       & 200 & $-0.20$ & $-1.250$ & 57\% (fear) \\
+Earnings      & 300 & $+0.10$ & $+0.375$ & 17\% (greed) \\
+Tech / AI     & 100 & $+0.15$ & $+0.250$ & 11\% (greed) \\
+Unclustered   & 400 & $+0.02$ & $-0.300$ & 14\% (fear) \\
+\midrule
+\textbf{Total} & 1,000 & $+0.013$ & $\mathbf{-0.925}$ & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+$z = -0.925$, so the index is $100\cdot\Phi(-0.925) \approx 18$ (fear). Reading:
+\emph{``Fearful day. Tariffs supplied 57\% of the day's move; earnings and tech
+news pushed the other way but not enough to offset it.''}
+
+% ===============================================================
+\section{Testing the research question}
+% ===============================================================
+
+\begin{enumerate}
+  \item \textbf{Same-day Pearson correlation:} daily \emph{change} in the index
+        vs.\ daily change in VIX. Do they move together?
+  \item \textbf{Lagged Pearson:} shift the news index 1--5 sessions earlier
+        (and later, as a check) and repeat. If the correlation holds when news
+        comes first, news \emph{leads}. Plot correlation vs.\ lag.
+  \item \textbf{Robustness:}
+    \begin{itemize}
+      \item use changes, not levels (two trending series can correlate by accident);
+      \item rerun with Spearman (rank) correlation;
+      \item rerun without extreme days (e.g.\ March 2020);
+      \item rerun without \texttt{late\_edit} rows (results should match);
+      \item note that daily series are autocorrelated, which can make
+            p-values look stronger than they are.
+    \end{itemize}
+  \item \textbf{Event check:} does the index move around known shocks
+        (March 2020, SVB in March 2023, April 2025 tariffs)?
+  \item \textbf{Optional:} Granger causality (after a stationarity check) for a
+        stronger ``leads'' claim.
+\end{enumerate}
+
+\textbf{Wording:} the result can show news is a \emph{leading indicator} of VIX,
+not that it \emph{causes} VIX moves.
+
+% ===============================================================
+\section{Storage and compute}
+% ===============================================================
+
+\begin{itemize}
+  \item \textbf{Storage:} Parquet files first; Postgres + pgvector on the home
+        server (kepler) later.
+  \item \textbf{Derived data is never overwritten.} Sentiment rows record the
+        model; topic rows record the model and settings; index rows record the
+        \texttt{index\_version}. Re-running adds new rows beside the old ones.
+  \item \textbf{Every step is resumable:} it processes in chunks by session and
+        skips anything that already has output for that model.
+  \item \textbf{Compute:} FinBERT is the slowest step. At 2.3 million
+        headlines and roughly 45--75 headlines per second on the laptop CPU,
+        a full run is about 9--14 hours (rough estimate). A timed
+        1,000-headline test of each step comes before any full run. Short
+        headlines (about 20 tokens) keep each prediction cheap, and no GPU is
+        required, though one would cut this to about an hour.
+\end{itemize}
+
+% ===============================================================
+\section{Roadmap}
+% ===============================================================
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}clX@{}}
+\toprule
+\# & Step & Deliverable \\
+\midrule
+1  & Backfill      & All raw Alpaca days from 2015-01-01 to yesterday on disk. \\
+2  & Cleaning      & Sessions, dedupe, versioned tags; nothing dropped. \\
+3  & Storage       & Clean Parquet tables. \\
+4  & Checks        & Counts per session, gaps, time zones, tag rates. \\
+5  & Sentiment     & FinBERT probabilities for every headline; 200 hand labels to measure agreement. \\
+6  & Topics        & Embeddings; global BERTopic fit; topics for every headline; LLM labels. \\
+7  & Index         & Index versions (rows, aggregation, $\Phi$ vs.\ percentile, warm-up, daily/weekly). \\
+8  & Analysis      & Market data; same-day and lagged correlations; robustness; event checks; write-up. \\
+9  & Website       & Gauge, topic cards, timeline, topic breakdown (backfill data only). \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Later}} \\
+10 & Postgres      & Move tables to Postgres + pgvector on kepler. \\
+11 & Live pipeline & Daily collection; overlap period to check for a jump in the index. \\
+12 & Topic threads & Follow a story as it appears, peaks and fades; novelty score. \\
+13 & Hybrid index  & Combine text with market indicators; features for an SPY model (past-only topics). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ===============================================================
+\section{Open decisions}
+% ===============================================================
+
+\begin{itemize}
+  \item Daily, weekly, or both (Section~\ref{sec:index}).
+  \item Which headlines feed the index (Section~\ref{sec:rows}).
+  \item Daily aggregation: mean score, net tone, or separate fear/greed series.
+  \item $\Phi(z)$ vs.\ percentile rank (plan: both).
+  \item Warm-up: start in 2016 vs.\ a growing window (plan: both).
+  \item Embedding model (e.g.\ \texttt{all-MiniLM-L6-v2} vs.\ \texttt{bge-small}).
+  \item Size of the global BERTopic fit sample and HDBSCAN settings.
+  \item LLM provider and cost budget for topic labels.
+\end{itemize}
+
+% ===============================================================
+\appendix
+\section{Glossary}
+% ===============================================================
+
+\begin{description}[style=nextline, leftmargin=1.2em]
+  \item[Neural network] A chain of simple math steps with millions of adjustable numbers (weights) set by training on examples.
+  \item[Training vs.\ inference] Training sets the weights; inference just runs a finished model. This project only does inference.
+  \item[Transformer] A neural network for language in which each word ``looks at'' every other word to work out its meaning in context.
+  \item[Token] A word or word piece, the unit a transformer reads.
+  \item[Fine-tuning] Taking a model that already understands language and training it a little more on one specific task.
+  \item[Embedding] A list of numbers describing a piece of text; similar texts get similar lists.
+  \item[Softmax] A function that turns raw scores into probabilities that add up to 1.
+  \item[Cluster / topic] A group of headlines that are close together in embedding space.
+  \item[Noise / outlier] A headline HDBSCAN did not put in any cluster (label $-1$).
+  \item[Standard deviation] The typical distance of values from their average.
+  \item[z-score] How many standard deviations a value is above or below the average.
+  \item[$\Phi$ (normal CDF)] For a z-score, the share of a bell curve below it; turns z into 0--1.
+  \item[Percentile rank] The percentage of past values below today's value.
+  \item[Lookahead / hindsight] Accidentally using information that didn't exist yet on the date being measured.
+  \item[Market session] The period from one real NYSE close to the next; weekend and holiday news rolls forward.
+  \item[Pearson correlation] A number from $-1$ to $+1$ measuring how closely two series move together in a straight-line way.
+  \item[Lag] Shifting one series in time to test whether it moves \emph{before} the other.
+  \item[Autocorrelation] When today's value is related to yesterday's; it makes time series statistics look more certain than they are.
+\end{description}
+
+% ===============================================================
+\begin{thebibliography}{9}
+\bibitem{araci2019} D.~Araci. \emph{FinBERT: Financial Sentiment Analysis with Pre-trained Language Models.} arXiv:1908.10063, 2019.
+\bibitem{grootendorst2022} M.~Grootendorst. \emph{BERTopic: Neural topic modeling with a class-based TF-IDF procedure.} arXiv:2203.05794, 2022.
+\bibitem{malo2014} P.~Malo, A.~Sinha, P.~Korhonen, J.~Wallenius, P.~Takala. Good debt or bad debt: Detecting semantic orientations in economic texts. \emph{Journal of the Association for Information Science and Technology}, 65(4), 2014.
+\bibitem{reimers2019} N.~Reimers, I.~Gurevych. Sentence-BERT: Sentence embeddings using Siamese BERT-networks. \emph{EMNLP}, 2019.
+\bibitem{mcinnes2018} L.~McInnes, J.~Healy, J.~Melville. UMAP: Uniform manifold approximation and projection for dimension reduction. arXiv:1802.03426, 2018.
+\bibitem{mcinnes2017} L.~McInnes, J.~Healy, S.~Astels. hdbscan: Hierarchical density based clustering. \emph{Journal of Open Source Software}, 2(11), 2017.
+\end{thebibliography}
+
+\end{document}
