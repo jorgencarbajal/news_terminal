@@ -8,3 +8,6 @@ notes/trash/
 
 # raw API pulls (licensed content)
 /data/raw/
+
+# derived tables (contain licensed headlines)
+/data/derived/
