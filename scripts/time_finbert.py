@@ -38,7 +38,7 @@ with torch.inference_mode():
 
     for i in range(0, len(headlines), BATCH_SIZE):
         batch = headlines[i:i+BATCH_SIZE]
-        inputs = tokenizer(batch, padding=True, truncation=True, return_tensor="pt")
+        inputs = tokenizer(batch, padding=True, truncation=True, return_tensors="pt")
 
         probs = torch.softmax(model(**inputs).logits, dim=1)
 
