@@ -19,6 +19,7 @@ for path in sorted(RAW_DIR.glob("*.json.gz")):
 
 # take only 1000
 headlines = headlines[:1000]
+headlines = sorted(headlines, key=len)
 print(f"{len(headlines)} headlines loaded")
 
 # load the tokenizer and classifier
