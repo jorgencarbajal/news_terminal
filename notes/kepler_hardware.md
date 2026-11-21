@@ -8,7 +8,7 @@ Collected 2026-11-11 for the local LLM / GPU plan.
 | Model | HP Compaq Elite 8300 SFF (small form factor) |
 | Motherboard | HP 3397 (Intel Q77 chipset) |
 | CPU | Intel Core i5-3470, 4 cores / 4 threads, 3.2 GHz (Ivy Bridge, 2012). Has AVX, no AVX2 |
-| RAM | 8 GB DDR3-1600 (2 x 4 GB in DIMM1 and DIMM3). 4 slots, max 32 GB. Non-ECC |
+| RAM | 32 GB DDR3-1600 (4 x 8 GB, upgraded from 8 GB). Non-ECC |
 | Storage | HP SSD S750 256 GB, ~203 GB free |
 | Graphics | Intel integrated only. No GPU installed |
 | OS | Ubuntu 26.04.1 LTS, kernel 7.0.0-42-generic |
@@ -30,7 +30,7 @@ sudo lspci -vv -s 00:01.0 | grep -E "LnkCap|LnkSta"
 1. **Power supply**: stock HP SFF PSU is about 240 W with an HP-specific connector and no PCIe power cables (confirm on the PSU label). Any GPU inside the case must run on slot power alone (75 W max).
 2. **Case size**: SFF case only takes low-profile (half-height) cards.
 3. **Second slot is x4**: fine for running a model split across two GPUs (llama.cpp layer split), just slower to load.
-4. **RAM**: 8 GB is low. Upgrading to 32 GB (4 x 8 GB DDR3-1600 non-ECC) is cheap and helps with loading models.
+4. **RAM**: upgraded to 32 GB (the maximum).
 5. **CPU**: old and no AVX2, so running any part of a model on the CPU will be slow. Plan for the model to fit fully in GPU memory.
 6. **Old BIOS**: may not support "Above 4G decoding". Consumer GPUs are fine; some older datacenter cards (e.g. Tesla P40) need it and may not boot.
 
