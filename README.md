@@ -23,7 +23,7 @@ We use `uv` to manage the project.
 
 **test:** is a directory for testing different sections of the project.
 
-## Pipeline
+## Pipeline (how to run)
 
 1. `uv run python -m news_terminal.backfill` runs the backfill file. It lives inside the news_terminal dir and uses API keys from `.env`. Havent had a chance to fully read the file but the longterm plan is to have more than just an Alpaca source. `data/raw/alpaca/news` will end up with all the json.gz files for each day.
 
@@ -37,3 +37,8 @@ We use `uv` to manage the project.
 This script is what uses alot of what is currently in the src dir (`clean.py`, `tags.py`, `normalize.py`, `session.py`).
 
 5. `uv run python scripts/check_clean.py`: reads the clean table, the tags, and the hash lists from the scores and embeddings, then prints checks.
+
+## Additional files (helpers, not crucial to pipeline)
+
+- `scripts/make_label_sample.py` is for creating a csv file that samples from the data set. Manually label tags/sentiment in order to compare against the automated tagging/sentiment.
+   - to run: `uv run python scripts/make_label_sample.py`
