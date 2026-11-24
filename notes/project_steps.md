@@ -18,22 +18,24 @@ See `fear-greed-index-plan.md` for the full plan and `things_to_consider.md` for
 
 ## Phase 2 — Historical data (backfill)
 
-- [ ] Compare backfill options (FNSPID, GDELT, paid news APIs) on date range, coverage, cost, and terms
-- [ ] Choose a dataset and a date range (several years, including 2020 and 2023)
-- [ ] Define the standard article record (headline, summary, source, url, published_at, collected_at, text_hash)
-- [ ] Build the source adapter pattern (each source returns the standard record)
-- [ ] Write the backfill adapter and load the dataset into `articles`
-- [ ] Check the load: article counts per day, gaps, timestamp time zones
+- [x] Compare backfill options (FNSPID, GDELT, paid news APIs) on date range, coverage, cost, and terms
+- [x] Choose a dataset and a date range: Alpaca (Benzinga), 2015-01-01 to 2026-11-11
+- [x] Define the standard article record (headline, summary, source, url, published_at, collected_at, text_hash)
+- [x] Build the source adapter pattern (each source returns the standard record)
+- [x] Write the backfill adapter and load the dataset (Parquet for now; `articles` table in Postgres later)
+- [x] Check the load: article counts per session, gaps, timestamp time zones (`scripts/check_clean.py`)
 
 ## Phase 3 — Cleaning and scoring
 
-- [ ] Normalize text (HTML, whitespace, encoding)
-- [ ] Remove exact duplicates by hash
-- [ ] Assign each article to a market session (close to close, 4:00 pm ET; weekends and holidays roll into the next trading day)
-- [ ] Filter earnings/company-specific noise (start from the rules in `rules.py`)
-- [ ] Generate embeddings with a sentence-transformer model and store them in pgvector
-- [ ] Remove near-duplicates (syndicated stories) by embedding similarity, keeping a count of outlets
-- [ ] Score every article with FinBERT (p_pos, p_neg, p_neu, score = p_pos - p_neg)
+- [x] Normalize text (HTML entities, Unicode NFKC, whitespace, lowercase) into `headline_norm`; exact `headline` kept for the hash
+- [x] Dedupe by Alpaca `id`, keeping the earliest version (only 2 duplicate ids); exact-duplicate headlines share a `headline_hash`
+- [x] Assign each article to a market session (real NYSE closes incl. early closes, via `exchange_calendars`; weekends and holidays roll into the next trading day)
+- [x] Tag (not drop) halts, ratings, earnings, templates (`tags.py`, `rules_v1`); edit columns `edit_gap_s`, `late_edit`; `session_complete`
+- [ ] Macro tag (watch the nasdaq/dow/bank pitfalls)
+- [ ] Hand-label ~200 articles (category per row, stratified by year and tag) and measure each tag's precision/recall
+- [x] Generate embeddings (MiniLM, `.npy` keyed by `headline_hash`; pgvector later)
+- [ ] (Optional) Mark near-duplicates (syndicated stories) by embedding similarity, keeping a count of outlets
+- [x] Score every distinct headline with FinBERT (p_pos, p_neg, p_neu; score = p_pos - p_neg)
 
 ## Phase 4 — Clustering and summaries
 

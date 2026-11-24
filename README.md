@@ -1,35 +1,39 @@
 # News Terminal
 
-## What this is
+## Goal
 
-A daily fear/greed index (0–100) built from financial news headlines.
+The goal is to build a live news pipeline. Everyday we pull alpaca/benzinga news headlines, score and cluster. From the scoring we build a fear/greed index. This index would hopefully serve as a feature in a larger model later down the road. The clustering is for attempting to get a surface level understanding of what the index means. In the end we hope to build an index that can lead/lag spikes in volatility events (VIX).
 
-Each day, headlines are scored for sentiment and grouped into topics. The sentiment becomes the index. The topics explain it, e.g., "today is 28 (fear), and most of that fear came from tariff news."
+The models used were finBERT and BERTopic. Papers links below.  
+finBERT (sentiment score): https://huggingface.co/papers/1908.10063
+BERTopic (clustering): https://arxiv.org/abs/2203.05794
+MiniLM (embedding): https://arxiv.org/abs/2002.10957 & https://arxiv.org/abs/1908.10084
 
-This started as a final project for a data analysis class and is the base for a feature in a future SPY trading model.
+## Structure
 
-## The question
+We use `uv` to manage the project.
 
-**Is news correlated with market fear (VIX), and does it move first?**
+**data:** raw stays out of git, derived files are versioned
 
-We compare daily changes in the index to daily changes in the VIX using Pearson correlation, both on the same day and with the news shifted a few days earlier.
+**notes:** is a folder of context for LLM's. Lots of thought and ideas are scattered through there and may conflict with eachother. Will be removed once the project is complete.
 
-## How it works
+**scripts:** is a folder of nothing but standalone scripts.
 
-```text
-historical + live headlines
-   -> clean and dedupe
-   -> sentiment per headline (FinBERT)
-   -> topics per day (embeddings + clustering)
-   -> LLM writes a label and summary per topic
-   -> daily fear/greed index
-   -> analysis + website
-```
+**src:** is where all the magic lives.
 
-## Stack
+**test:** is a directory for testing different sections of the project.
 
-- Python, Postgres + pgvector (on kepler)
-- sentence-transformers, BERTopic (UMAP + HDBSCAN), FinBERT
-- pandas, scipy, Jupyter
-- LLM API for summaries (local model later)
-- Website on markets.jorgecarbajal.dev
+## Pipeline
+
+1. `uv run python -m news_terminal.backfill` runs the backfill file. It lives inside the news_terminal dir and uses API keys from `.env`. Havent had a chance to fully read the file but the longterm plan is to have more than just an Alpaca source. `data/raw/alpaca/news` will end up with all the json.gz files for each day.
+
+2. `uv run python scripts/build_headlines.py` runs the script that reads every raw day file and gives each distinct headline a SHA-1 hash of its exact text. It saves the result to `data/derived/headlines/headlines_sha1_exact.parquet` (headline_hash, headline).
+
+3. Upload `data/derived/headlines/headlines_sha1_exact.parquet` to Google Drive. We used Google Colab to rent some compute and ran `scripts/colab_full_run.ipynb` (a 32hr job became 36min). It scores every headline with FinBERT (p_pos, p_neg, p_neu) and saves the scores (`finbert_scores__ProsusAI-finbert__fp32.parquet`). Next it embeds every headline with MiniLM (384 numbers each), and saves the .npy (`embeddings__all-MiniLM-L6-v2.npy`). The `embeddings__all-MiniLM-L6-v2__hashes.parquet` file is a one to one (row) mapping of the npy file so we know which headline belongs to which embedding. Download created files into data/derived/.
+
+4. `uv run python scripts/build_clean.py` reads the raw files into one table of articles, cleans them, tags them, and saves:
+- `articles_clean__clean_v1.parquet`: the main article table, one row per article. It holds the headline, summary, tickers, timestamps and session_date, plus headline_hash to join to the FinBERT scores and embeddings.
+- `article_tags__rules_v1.parquet`: has the same articles (joined on id) but only the True/False tag columns. Uses for future filtering.  
+This script is what uses alot of what is currently in the src dir (`clean.py`, `tags.py`, `normalize.py`, `session.py`).
+
+5. `uv run python scripts/check_clean.py`: reads the clean table, the tags, and the hash lists from the scores and embeddings, then prints checks.
