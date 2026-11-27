@@ -13,7 +13,7 @@ MiniLM (embedding): https://arxiv.org/abs/2002.10957 & https://arxiv.org/abs/190
 
 We use `uv` to manage the project.
 
-**data:** raw stays out of git, derived files are versioned
+**data:** raw stays out of git
 
 **notes:** is a folder of context for LLM's. Lots of thought and ideas are scattered through there and may conflict with eachother. Will be removed once the project is complete.
 
@@ -24,6 +24,8 @@ We use `uv` to manage the project.
 **test:** is a directory for testing different sections of the project.
 
 ## Pipeline (how to run)
+
+`uv sync` to sync the dependancies
 
 1. `uv run python -m news_terminal.backfill` runs the backfill file. It lives inside the news_terminal dir and uses API keys from `.env`. Havent had a chance to fully read the file but the longterm plan is to have more than just an Alpaca source. `data/raw/alpaca/news` will end up with all the json.gz files for each day.
 
@@ -40,5 +42,11 @@ This script is what uses alot of what is currently in the src dir (`clean.py`, `
 
 ## Additional files (helpers, not crucial to pipeline)
 
+- `test/*py`: run `uv py test` for all tests. 
+
 - `scripts/make_label_sample.py` is for creating a csv file that samples from the data set. Manually label tags/sentiment in order to compare against the automated tagging/sentiment.
    - to run: `uv run python scripts/make_label_sample.py`
+
+- `scripts/score_labels.py` is a script used for measuring the precision and accuracy of what I personally hand scored/tagged to what finBERT/(our automated tagging) produced. Markdown file of the results can be found at `notes/label_results.md`.
+
+- `uv run scripts/make_label_sample.py` will produce `label_sample__v1.csv` inside the `data/derived/` dir. The purpose is to sample from the dataset in order to manually score/tag.
