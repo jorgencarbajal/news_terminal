@@ -12,3 +12,9 @@ notes/trash/
 
 # derived tables (contain licensed headlines)
 /data/derived/
+
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+dist/
+build/
