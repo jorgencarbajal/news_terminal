@@ -27,7 +27,7 @@ We use `uv` to manage the project.
 
 `uv sync` to sync the dependancies
 
-1. `uv run python -m news_terminal.backfill` runs the backfill file. It lives inside the news_terminal dir and uses API keys from `.env`. Havent had a chance to fully read the file but the longterm plan is to have more than just an Alpaca source. `data/raw/alpaca/news` will end up with all the json.gz files for each day.
+1. `uv run python -m news_terminal.backfill` runs the backfill file. It lives inside the news_terminal dir and uses API keys from `.env`. Havent had a chance to fully read the file but the longterm plan is to have more than just an Alpaca source. `data/raw/alpaca/news` will end up with all the json.gz files for each day. We will also need to fetch the VIX data which can be done with `uv run python scripts/fetch_vix.py`.
 
 2. `uv run python scripts/build_headlines.py` runs the script that reads every raw day file and gives each distinct headline a SHA-1 hash of its exact text. It saves the result to `data/derived/headlines/headlines_sha1_exact.parquet` (headline_hash, headline).
 
@@ -40,6 +40,8 @@ This script is what uses alot of what is currently in the src dir (`clean.py`, `
 
 5. `uv run python scripts/check_clean.py`: reads the clean table, the tags, and the hash lists from the scores and embeddings, then prints checks.
 
+6. `uv run python scripts/build_index.py` takes articles/tags/scores, builds the daily score, z and 0–100 index for each variant (all, no_templates, core), with and without late edits (6 series), and stacks them into `data/derived/daily_index__v1.parquet`.
+
 ## Additional files (helpers, not crucial to pipeline)
 
 - `test/*py`: run `uv py test` for all tests. 
@@ -49,4 +51,4 @@ This script is what uses alot of what is currently in the src dir (`clean.py`, `
 
 - `scripts/score_labels.py` is a script used for measuring the precision and accuracy of what I personally hand scored/tagged to what finBERT/(our automated tagging) produced. Markdown file of the results can be found at `notes/label_results.md`.
 
-- `uv run scripts/make_label_sample.py` will produce `label_sample__v1.csv` inside the `data/derived/` dir. The purpose is to sample from the dataset in order to manually score/tag.
+- `uv run python scripts/make_label_sample.py` will produce `label_sample__v1.csv` inside the `data/derived/` dir. The purpose is to sample from the dataset in order to manually score/tag.
