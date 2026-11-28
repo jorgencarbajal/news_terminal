@@ -16,7 +16,7 @@ Ideas and the processes are locked before anything is actually ran. This md is t
 2. **Session score:** mean article score per `session_date` (from -1 to +1)
 3. **Z-score:** (session score − mean of the past 126 sessions) / std of the past 126 sessions. Past sessions only, today excluded. The first 126 sessions get no value.
 4. **0–100:** normal CDF of z × 100 (z = 0 → 50). For display only; tests use z. (the displayed index score)
-5. **No smoothing**, may consider a moving average.
+5. **No smoothing** in the index or the tests. A 5-session trailing average is used only for charts (decided 2026-11-27).
 
 ## Variants
 
@@ -38,7 +38,7 @@ Ideas and the processes are locked before anything is actually ran. This md is t
 ## Robustness
 
 - Spearman rerun
-- Rerun without extreme days (e.g., March 2020, extreme day definition can be decided later)
+- Rerun without extreme days. **Decided 2026-11-28, before any VIX results:** drop the top 1% of sessions by absolute daily VIX change (computed on the sessions used in the test, after skipping missing VIX). Prediction written down beforehand: the correlation will mostly come from extreme days and be weak or gone on normal days.
 - Rerun without `late_edit` rows
 - Note in the write-up: daily series are autocorrelated, so p-values look stronger than they are
 

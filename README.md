@@ -42,9 +42,11 @@ This script is what uses alot of what is currently in the src dir (`clean.py`, `
 
 6. `uv run python scripts/build_index.py` takes articles/tags/scores, builds the daily score, z and 0–100 index for each variant (all, no_templates, core), with and without late edits (6 series), and stacks them into `data/derived/daily_index__v1.parquet`.
 
+7. `uv run python scripts/plot_events.py` takes the built index data and creates plots for a few variations. First we consider only some key events where there was known to be fear. We then consider the core and all data points. Initially the data was very jumpy so we added a smoothing to make the lines more interpretable. `figures/event_days__v1.png` was the initial noise path. `figures/event_days__v1_smooth.png` was smoothed. `figures/event_days__v1_smooth_wider.png` was that same smoothing idea plus the wider time frame.
+
 ## Additional files (helpers, not crucial to pipeline)
 
-- `test/*py`: run `uv py test` for all tests. 
+- `test/*py`: run `uv run pytest` for all tests. 
 
 - `scripts/make_label_sample.py` is for creating a csv file that samples from the data set. Manually label tags/sentiment in order to compare against the automated tagging/sentiment.
    - to run: `uv run python scripts/make_label_sample.py`

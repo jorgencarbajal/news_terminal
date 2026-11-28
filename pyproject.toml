@@ -7,6 +7,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "bertopic>=0.17.4",
     "exchange-calendars>=4.13.3",
+    "matplotlib>=3.11.2",
     "pandas>=3.1.1",
     "pgvector>=0.5.1",
     "psycopg>=3.3.8",
