@@ -54,3 +54,5 @@ This script is what uses alot of what is currently in the src dir (`clean.py`, `
 - `scripts/score_labels.py` is a script used for measuring the precision and accuracy of what I personally hand scored/tagged to what finBERT/(our automated tagging) produced. Markdown file of the results can be found at `notes/label_results.md`.
 
 - `uv run python scripts/make_label_sample.py` will produce `label_sample__v1.csv` inside the `data/derived/` dir. The purpose is to sample from the dataset in order to manually score/tag.
+
+- `uv run python scripts/vix_tests.py` and `uv run python scripts/plot_lags.py` are files that text the correlation between the index and vix. One tests and the other plots the more digestible results. `figures/vix_lag_corr__v1.png` is the graph.
