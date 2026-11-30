@@ -1,0 +1,41 @@
+slug,topic_id,top_rank,keywords,size,mean_score,pull
+china2015,1,2,"names, cfo, officer, chief",445,-0.101704344,-21.2663012444973
+china2015,11,3,"trading, shares, spike, shares spike",146,-0.16821118,-17.814473152160645
+china2015,30,5,"usa, prior, est prior, jun",91,-0.4827278,-15.830207169055939
+china2015,36,1,"sp 500, sp, 500, futures",80,-0.45615864,-30.565871000289917
+china2015,54,4,"worst, industries, 2015, august",53,-0.6892354,-16.3978168964386
+dec2018,1,3,"cfo, names, ceo, named",356,-0.16496593,-30.77986717224121
+dec2018,4,4,"trucking, logistics, todays pickup, 25",254,-0.043254495,-22.011536210775375
+dec2018,5,2,"trump, house, pres trump, border",245,-0.13771898,-30.958988666534424
+dec2018,10,1,"usa, prior, vs, est",174,-0.5533932,-33.21202540397644
+dec2018,39,5,"russell, 2000, sp 500, 500",52,-0.53538764,-13.695887088775635
+covid,6,4,"cases, case, cuomo, nyc",353,-0.22369878,-27.554929107427597
+covid,7,2,"boeing, airlines, air, united",343,-0.25454322,-46.97964406013489
+covid,9,5,"impact, coronavirus, says coronavirus, outbreak",237,-0.38501623,-26.619092345237732
+covid,20,1,"stores, close, temporarily, retail",133,-0.58438456,-70.14189451932907
+covid,40,3,"cancels, canceled, events, season",66,-0.50958383,-29.013207852840424
+gamestop,3,2,"officer, cfo, chief, names",365,-0.09431268,-28.17857336997986
+gamestop,4,5,"ipo, open, open trade, priced",283,0.055124585,-15.978286638855934
+gamestop,9,1,"prior, usa, vs, est",171,-0.41740444,-37.274124920368195
+gamestop,29,4,"gamestop, left, andrew, short",89,-0.07800311,-21.55239748954773
+gamestop,56,3,"amc, gamestop, gamestop amc, volatility",46,-0.34317622,-23.117791056632996
+ukraine,2,3,"today, shares, shares trading, trading",855,0.014993023,-71.24200269579887
+ukraine,4,2,"ukraine, russian, president, biden",560,-0.037656095,-87.77174028754234
+ukraine,5,4,"chief, officer, appoints, cfo",540,-0.09989171,-51.40974014997482
+ukraine,14,1,"russia, operations, russian, sanctions",176,-0.575589,-123.42073202133179
+ukraine,80,5,"google, russia, facebook, meta",41,-0.60340357,-28.875043988227844
+svb,3,3,"fed, inflation, feds, powell",434,-0.014998842,-25.460763812065125
+svb,4,1,"officer, chief, cfo, effective",402,-0.10156947,-41.843383848667145
+svb,12,4,"twitter, elon, musk, elon musk",180,-0.17518282,-24.375890135765076
+svb,15,2,"workforce, employees, jobs, reduction",126,-0.64673287,-31.105581760406494
+svb,26,5,"vs, prior, est, usa",91,-0.5319746,-23.58550935983658
+yen2024,3,2,"inflation, fed, feds, powell",583,0.016609704,-40.51242071390152
+yen2024,4,3,"appoints, cfo, effective, officer",429,-0.1110157,-37.160960495471954
+yen2024,5,1,"prior, est, vs, mom",343,-0.41004947,-65.96743834018707
+yen2024,8,4,"sp 500, 500, sp, dow",265,-0.20506756,-34.93441843986511
+yen2024,54,5,"jobless, jobless claims, vs, prior",66,-0.7871082,-26.287856459617615
+tariffs,1,1,"whats going, whats, going, stock",571,-0.4155955,-86.92321157455444
+tariffs,2,3,"tariffs, tariff, trump, president trump",461,-0.0015615507,-43.963149189949036
+tariffs,3,5,"appoints, effective, cfo, officer",459,-0.09330338,-27.540969133377075
+tariffs,5,4,"elon, tesla, musk, elon musk",405,-0.22312526,-37.93047881126404
+tariffs,6,2,"prior, vs, est, mom",315,-0.51312786,-55.92262029647827

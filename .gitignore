@@ -19,3 +19,5 @@ notes/trash/
 dist/
 build/
 CLAUDE.md
+# website
+node_modules/

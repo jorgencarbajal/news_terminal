@@ -1,0 +1,141 @@
+# The 8 events shown on markets.jorgecarbajal.dev.
+# summaries drafted by Claude, edited by Jorge
+#
+# Single source of truth for event metadata on the site. scripts/export_site_seed.py
+# reads this file and writes web/seed/events.csv (adding VIX peak + sort order).
+#
+# - topic_start / topic_end must match EVENTS in scripts/event_topics.py (v2).
+# - chart_start / chart_end are the index-vs-VIX windows (same shape as
+#   scripts/plot_event_vix.py: ~6 weeks either side of the event day).
+# - hover: one line (<= 90 chars) shown on the timeline marker.
+# - summary: 3-4 sentences shown on the event page.
+#
+# The index levels quoted below are the core index, 5-session average.
+# r = Pearson on daily changes (index z vs. VIX close) inside the chart window.
+
+[[event]]
+slug = "china2015"
+name = "China devaluation crash"
+event_day = 2015-08-24
+chart_start = 2015-07-13
+chart_end = 2015-10-09
+topic_start = 2015-07-13
+topic_end = 2015-09-04
+hover = "China devalues the yuan; Dow drops 1,000+ points at the open on Aug 24"
+summary = """
+On August 11 China's central bank devalued the yuan, feeding fears that its economy was slowing faster than reported. \
+The worry spread to global markets and peaked on Monday, August 24, when the Dow fell more than 1,000 points at the open and VIX closed at 40.7. \
+The index fell first: core bottomed near 9 on August 11, the day of the devaluation, two weeks before VIX peaked. \
+Daily moves lined up only moderately (r(all) = -0.25, r(core) = -0.21).
+"""
+
+[[event]]
+slug = "dec2018"
+name = "December 2018 selloff"
+event_day = 2018-12-24
+chart_start = 2018-11-12
+chart_end = 2019-02-08
+topic_start = 2018-11-01
+topic_end = 2019-01-04
+hover = "Fed hikes, trade war, and a government shutdown push stocks near a bear market"
+summary = """
+In December 2018 the Fed raised rates again, the US-China trade war dragged on, and a partial government shutdown began on December 22 over border-wall funding. \
+On Christmas Eve the S&P 500 closed nearly 20% below its September peak, and VIX closed at 36.1. \
+The index sat in fear for most of the window, and the shutdown fight ("trump, house, border") was one of the topics that grew into the event. \
+This is one of the closer matches to VIX (r(all) = -0.39, r(core) = -0.29).
+"""
+
+[[event]]
+slug = "covid"
+name = "COVID crash"
+event_day = 2020-03-16
+chart_start = 2020-02-01
+chart_end = 2020-04-30
+topic_start = 2020-01-21
+topic_end = 2020-03-20
+hover = "Pandemic lockdowns; S&P 500 falls 12% in one day, VIX closes at a record 82.7"
+summary = """
+As COVID-19 spread outside China in late February 2020, markets crashed: trading halted on circuit breakers several times, and on March 16 the S&P 500 fell 12%, its worst day since 1987, while VIX closed at a record 82.7. \
+The index went from greed (core about 67) at the start of February to near zero by mid-March. \
+The topics tell the story as it built: airlines, case counts, cancelled events, and finally store closures. \
+This is the clearest match to VIX of all 8 events (r(all) = -0.45, r(core) = -0.44).
+"""
+
+[[event]]
+slug = "gamestop"
+name = "GameStop squeeze"
+event_day = 2021-01-27
+chart_start = 2020-12-14
+chart_end = 2021-03-12
+topic_start = 2020-12-07
+topic_end = 2021-02-05
+hover = "Retail traders squeeze GameStop shorts; hedge funds sell and VIX jumps to 37"
+summary = """
+In January 2021, retail traders on Reddit drove GameStop and AMC up several hundred percent, squeezing hedge funds that had bet against them. \
+To cover losses those funds sold other holdings, and on January 27 the S&P 500 fell 2.6% while VIX closed at 37.2. \
+The news stayed upbeat, though: core was about 71 on the event day, and GameStop/AMC topics only appear in the last three weeks. \
+A weak match (r(all) = -0.02, r(core) = -0.18): this fear came from market plumbing, not from bad news.
+"""
+
+[[event]]
+slug = "ukraine"
+name = "Russia invades Ukraine"
+event_day = 2022-02-24
+chart_start = 2022-01-10
+chart_end = 2022-04-08
+topic_start = 2022-01-03
+topic_end = 2022-03-11
+hover = "Russia invades Ukraine; sanctions and an oil spike push VIX to 36 by March 7"
+summary = """
+Russia invaded Ukraine on February 24, 2022. Western sanctions and a jump in oil and commodity prices followed, and VIX peaked at 36.5 on March 7. \
+The index dropped hard (core from about 66 in January to 7 by March 4), and the topics show the story clearly: "ukraine, russian, president, biden" builds through February, then "russia, operations, sanctions" takes over. \
+Daily moves barely matched VIX (r(all) = -0.13, r(core) = -0.07): the index fell and stayed low while VIX, already high on Fed-hike fears, moved on its own schedule.
+"""
+
+[[event]]
+slug = "svb"
+name = "SVB collapse"
+event_day = 2023-03-10
+chart_start = 2023-02-15
+chart_end = 2023-04-15
+topic_start = 2023-02-01
+topic_end = 2023-03-24
+hover = "Silicon Valley Bank fails after a deposit run; regulators backstop deposits"
+summary = """
+Silicon Valley Bank failed on March 10, 2023 after a run on its deposits, following losses on its bond holdings as rates rose; Signature Bank followed two days later and regulators stepped in to protect depositors. \
+VIX only reached 26.5, a small spike next to the others here. \
+The index reacted more than VIX did: core fell from about 71 in mid-February to 20 by March 16. \
+Daily moves still lined up well (r(all) = -0.43, r(core) = -0.31).
+"""
+
+[[event]]
+slug = "yen2024"
+name = "Yen carry-trade unwind"
+event_day = 2024-08-05
+chart_start = 2024-06-24
+chart_end = 2024-09-20
+topic_start = 2024-06-10
+topic_end = 2024-08-16
+hover = "BoJ hike + weak US jobs report unwind the yen carry trade; Nikkei falls 12%"
+summary = """
+At the end of July 2024 the Bank of Japan raised rates, and on August 2 a weak US jobs report raised recession fears. \
+Traders who had borrowed cheap yen to buy other assets rushed to unwind, and on August 5 Japan's Nikkei fell 12% and VIX closed at 38.6. \
+The index barely flinched (core about 50 on the event day); the top topics are routine macro data (jobless claims, Fed). \
+A mixed match (r(all) = -0.15, r(core) = -0.29): a positioning shock more than a news shock.
+"""
+
+[[event]]
+slug = "tariffs"
+name = "April 2025 tariffs"
+event_day = 2025-04-03
+chart_start = 2025-03-15
+chart_end = 2025-05-15
+topic_start = 2025-02-10
+topic_end = 2025-04-11
+hover = "\"Liberation Day\" tariffs; S&P 500 drops ~10% in two days, VIX closes at 52"
+summary = """
+On April 2, 2025, after the close, the US announced sweeping tariffs on most trading partners. \
+The S&P 500 fell about 10% over the next two sessions, and VIX closed at 52.3 on April 8, the day before a 90-day pause was announced. \
+The index was already in fear before the announcement (core about 36 in mid-March), bottomed near 14 on April 7, and the tariff topic surged into the event. \
+Daily moves did not line up (r(all) = -0.05, r(core) = -0.08): the index tracked the level of fear, not the day-to-day swings.
+"""
