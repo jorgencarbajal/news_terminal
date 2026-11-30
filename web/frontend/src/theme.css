@@ -1,0 +1,497 @@
+/*
+ * Bloomberg-terminal look: black, amber/yellow, IBM Plex Mono, rounded glowing panels.
+ * The chart colors are repeated in src/lib/theme.ts (ECharts needs real color
+ * strings, not CSS variables): change both together.
+ */
+
+:root {
+  --bg: #000000;
+  --panel: #0a0a0a;
+  --panel-raised: #111111;
+  --border: #2a2a2a;
+  --grid: #1c1c1c;
+  --radius: 16px;
+  --radius-sm: 10px;
+
+  --text: #e8e8e8;
+  --muted: #8a8a8a;
+  --amber: #fb8b1e;   /* headers, the `all` series */
+  --yellow: #ffd60a;  /* event markers, highlights */
+  --cyan: #4fc3f7;    /* the `core` series */
+  --white: #e8e8e8;   /* VIX */
+  --fear: #ff3b30;
+  --greed: #30d158;
+
+  --glow: 0 0 0 1px var(--border), 0 0 24px rgba(251, 139, 30, 0.08);
+  --glow-hover: 0 0 0 1px #3a3a3a, 0 0 32px rgba(251, 139, 30, 0.16);
+  --ease: 200ms ease;
+
+  --font: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--amber);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--yellow);
+}
+
+::selection {
+  background: var(--amber);
+  color: #000;
+}
+
+/* --- page layout ----------------------------------------------------------- */
+
+.page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.row-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.row-main-side {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .row-2,
+  .row-main-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- panels -------------------------------------------------------------- */
+
+.panel {
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: var(--glow);
+  transition: box-shadow var(--ease);
+  padding: 14px 16px 16px;
+  min-width: 0;
+}
+.panel:hover {
+  box-shadow: var(--glow-hover);
+}
+
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.panel-title {
+  margin: 0;
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.panel-sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* --- top bar ------------------------------------------------------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: var(--glow);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--amber);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.brand:hover {
+  color: var(--amber);
+}
+
+/* the yellow <GO> key on a Bloomberg keyboard */
+.go-key {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--amber);
+  color: #000;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.tickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  font-size: 13px;
+}
+.ticker-label {
+  color: var(--muted);
+  margin-right: 6px;
+}
+.ticker-value {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.up {
+  color: var(--greed);
+}
+.down {
+  color: var(--fear);
+}
+
+/* --- legend chips -------------------------------------------------------- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch-line {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+.swatch-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+}
+
+/* --- charts -------------------------------------------------------------- */
+
+.chart {
+  width: 100%;
+}
+.chart-timeline {
+  height: 520px;
+}
+@media (max-width: 600px) {
+  .chart-timeline {
+    height: 420px;
+  }
+}
+.chart-gauge {
+  height: 190px;
+}
+.chart-event {
+  height: 440px;
+}
+.chart-topics {
+  height: 470px;
+}
+@media (max-width: 600px) {
+  .chart-event {
+    height: 380px;
+  }
+  .chart-topics {
+    height: 420px;
+  }
+}
+
+/* --- event page ------------------------------------------------------------ */
+
+.event-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.event-title h1 {
+  margin: 0;
+  color: var(--yellow);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(255, 214, 10, 0.35);
+}
+
+.tone-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tone-bar {
+  display: inline-block;
+  width: 120px;
+  height: 8px;
+  margin: 0 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--fear), #6b6b6b, var(--greed));
+}
+.size-dot {
+  display: inline-block;
+  border-radius: 50%;
+  background: #6b6b6b;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.15);
+}
+.size-dot.small {
+  width: 7px;
+  height: 7px;
+}
+.size-dot.big {
+  width: 15px;
+  height: 15px;
+}
+
+.event-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 4px 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* --- terminal tables ------------------------------------------------------ */
+
+.term-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.term-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.term-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--grid);
+  white-space: nowrap;
+}
+.term-table .num {
+  text-align: right;
+}
+.term-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* clickable event rows */
+.event-row {
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+.event-row td:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.event-row td:last-child {
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.event-row:hover,
+.event-row:focus-visible {
+  background: rgba(255, 214, 10, 0.08);
+  outline: none;
+}
+.event-row:hover .event-name,
+.event-row:focus-visible .event-name {
+  color: var(--yellow);
+}
+.event-name {
+  color: var(--text);
+  transition: color var(--ease);
+}
+.event-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: 0 0 8px var(--yellow);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+/* --- day panel ------------------------------------------------------------ */
+
+.day-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.day-date {
+  color: var(--yellow);
+  font-weight: 600;
+}
+.day-mood {
+  text-align: center;
+  margin-top: -6px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.stat-label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.stat-value {
+  font-weight: 600;
+}
+
+/* --- buttons -------------------------------------------------------------- */
+
+.btn {
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: border-color var(--ease), color var(--ease), box-shadow var(--ease);
+}
+.btn:hover {
+  border-color: var(--amber);
+  color: var(--yellow);
+  box-shadow: 0 0 12px rgba(251, 139, 30, 0.25);
+}
+
+/* --- text blocks ---------------------------------------------------------- */
+
+.prose {
+  color: var(--text);
+  font-size: 13px;
+  max-width: 90ch;
+}
+.prose p {
+  margin: 10px 0 0;
+}
+.muted {
+  color: var(--muted);
+}
+.amber {
+  color: var(--amber);
+}
+.cyan {
+  color: var(--cyan);
+}
+.yellow {
+  color: var(--yellow);
+}
+
+.footer {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  padding: 8px 0 24px;
+}
+
+/* --- loading / errors --------------------------------------------------- */
+
+.cursor {
+  display: inline-block;
+  color: var(--amber);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.loading {
+  padding: 24px 0;
+  color: var(--muted);
+}
+.error-line {
+  color: var(--fear);
+  padding: 12px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

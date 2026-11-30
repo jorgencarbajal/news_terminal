@@ -1,0 +1,24 @@
+# systemd unit for markets.jorgecarbajal.dev (FastAPI + the built React site).
+# Install: sudo cp web/deploy/markets-api.service /etc/systemd/system/
+#          sudo systemctl daemon-reload && sudo systemctl enable --now markets-api
+# Logs:    journalctl -u markets-api -f
+#
+# Port 8010 on localhost only: the Cloudflare tunnel is the only way in.
+# (8000 = jobs.jorgecarbajal.dev, 3000 = the portfolio.)
+
+[Unit]
+Description=markets.jorgecarbajal.dev API + site
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal/web
+EnvironmentFile=/home/jorgencarbajal/apps/news_terminal/web/.env
+# The venv that `uv sync --frozen` created in web/.venv (no uv or network needed at boot)
+ExecStart=/home/jorgencarbajal/apps/news_terminal/web/.venv/bin/uvicorn markets_api.main:app --host 127.0.0.1 --port 8010 --workers 2
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

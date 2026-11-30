@@ -1,0 +1,6 @@
+# Add this rule to the LIVE cloudflared config on Kepler (/etc/cloudflared/config.yml),
+# ABOVE the final `- service: http_status:404` catch-all (rules match top to bottom).
+# Then: sudo systemctl restart cloudflared
+
+  - hostname: markets.jorgecarbajal.dev
+    service: http://localhost:8010

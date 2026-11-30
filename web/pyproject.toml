@@ -1,0 +1,18 @@
+[project]
+name = "markets-site"
+version = "0.1.0"
+description = "markets.jorgecarbajal.dev: FastAPI + MySQL backend that also serves the built React site"
+requires-python = ">=3.12"
+dependencies = [
+    "cryptography>=50.0.2",
+    "fastapi>=0.165.0",
+    "pymysql>=1.2.4",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.9",
+    "uvicorn[standard]>=0.55.0",
+]
+
+# Not an installable package: run from web/ with `uv run python -m markets_api...`
+# or `uv run uvicorn markets_api.main:app`.
+[tool.uv]
+package = false
