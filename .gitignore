@@ -5,7 +5,7 @@ __pycache__/
 .env.*
 !.env.example
 .vscode/
-notes/trash/
+notes/
 
 # raw API pulls (licensed content)
 /data/raw/
