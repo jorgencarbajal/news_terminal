@@ -1,7 +1,7 @@
 [project]
 name = "news-terminal"
 version = "0.1.0"
-description = "Daily news fear/greed index built from financial headlines"
+description = "Personal market news terminal: live pipelines from news sources."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -44,3 +44,6 @@ explicit = true
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
