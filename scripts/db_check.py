@@ -14,7 +14,7 @@ QUERIES = {
         SELECT published_at, source, headline FROM articles
         ORDER BY published_at DESC NULLS LAST LIMIT 10""",
     "Empty bodies": """
-        SELECT source, url FROM articles WHERE body = ''""",
+        SELECT source, url FROM articles WHERE body = '' AND source NOT IN ('cnbc')""",
 }
 
 with db.connect() as conn:

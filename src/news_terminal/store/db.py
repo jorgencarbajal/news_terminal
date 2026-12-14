@@ -42,6 +42,27 @@ def insert_record(conn: psycopg.Connection, record: Record, version: str) -> boo
     return cur.rowcount == 1
 
 
+def insert_or_merge_tags(conn: psycopg.Connection, record: Record, version: str) -> bool:
+    """
+    Insert a record; if it's already saved, add any tags it doesn't have yet. Returns True if a row was added or changed.
+    """
+    row = asdict(record) | {"version": version}
+    cur = conn.execute(
+        """
+        INSERT INTO articles (source, source_id, version, url, headline, body, summary,
+                              author, tickers, tags, published_at, collected_at, text_hash)
+        VALUES (%(source)s, %(source_id)s, %(version)s, %(url)s, %(headline)s, %(body)s,
+                %(summary)s, %(author)s, %(tickers)s, %(tags)s, %(published_at)s,
+                %(collected_at)s, %(text_hash)s)
+        ON CONFLICT (source, source_id, version) DO UPDATE
+            SET tags = ARRAY(SELECT DISTINCT unnest(articles.tags || EXCLUDED.tags))
+            WHERE NOT articles.tags @> EXCLUDED.tags
+        """,
+        row,
+    )
+    return cur.rowcount == 1
+
+
 def saved_ids(conn: psycopg.Connection, source: str, version: str) -> set[str]:
     """
     Given a db conection, fed source, and version, fetch all source_id's from the database

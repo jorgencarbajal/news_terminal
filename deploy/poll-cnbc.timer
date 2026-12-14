@@ -1,0 +1,11 @@
+# Runs poll-cnbc.service. To install or update, see the comment at the top of poll-cnbc.service.
+
+[Unit]
+Description=Run poll-cnbc once an hour (CNBC's feeds ask for <ttl>60</ttl>)
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target
