@@ -1,8 +1,13 @@
+# Runs poll-fed.service. To install or update, see the comment at the top of poll-fed.service.
+
 [Unit]
-Description=Run poll-fed every 5 minutes
+Description=Run poll-fed every 5 minutes in US business hours, hourly otherwise
 
 [Timer]
-OnCalendar=*:0/5
+# every 5 min, Mon-Fri 8:00-17:55 New York time (handles daylight saving)
+OnCalendar=Mon..Fri 08..17:0/5 America/New_York
+# plus once an hour, all the time
+OnCalendar=hourly
 Persistent=true
 
 [Install]

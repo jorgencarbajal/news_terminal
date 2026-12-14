@@ -1,3 +1,11 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or poll-fed.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   sudo cp deploy/poll-fed.service deploy/poll-fed.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only, turn the timer on:  sudo systemctl enable --now poll-fed.timer
+# Logs:                                 journalctl -u poll-fed -n 50 --no-pager
+
 [Unit]
 Description=Poll the Fed Board feeds once
 
