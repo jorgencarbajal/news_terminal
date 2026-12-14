@@ -1,0 +1,9 @@
+[Unit]
+Description=Poll the Fed Board feeds once
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/poll_fed.py
