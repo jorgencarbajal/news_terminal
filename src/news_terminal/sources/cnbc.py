@@ -8,6 +8,7 @@ import requests
 
 from news_terminal.store.raw import RAW_DIR, save_raw
 from news_terminal.record import Record
+from news_terminal.sources import rss
 
 BASE = "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id="
 FEEDS = {
@@ -30,15 +31,16 @@ def fetch_feed(name, url) -> bytes:
     """
     downloads one CNBC feed, saves a raw copy only when it changed since the last save, and returns the XML bytes for parsing
     """    
-    resp = requests.get(url, headers=HEADERS, timeout=30)
-    resp.raise_for_status()
+    # resp = requests.get(url, headers=HEADERS, timeout=30)
+    # resp.raise_for_status()
 
-    folder = CNBC_DIR / "feeds" / name
-    saved = sorted(folder.glob("*.xml"))
-    if not saved or saved[-1].read_bytes() != resp.content:
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        save_raw(folder / f"{stamp}.xml", resp.content)
-    return resp.content
+    # folder = CNBC_DIR / "feeds" / name
+    # saved = sorted(folder.glob("*.xml"))
+    # if not saved or saved[-1].read_bytes() != resp.content:
+    #     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    #     save_raw(folder / f"{stamp}.xml", resp.content)
+    # return resp.content
+    return rss.fetch_feed(url, CNBC_DIR / "feeds" / name)
 
 
 def parse_feed(xml: bytes) -> list[dict]:

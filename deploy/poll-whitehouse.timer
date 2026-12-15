@@ -1,0 +1,14 @@
+# Runs poll-whitehouse.service. To install or update, see the comment at the top of poll-whitehouse.service.
+
+[Unit]
+Description=Run poll-whitehouse every 5 minutes 7:00-23:00 New York time, every 30 minutes overnight
+
+[Timer]
+# every 5 min, every day, 7:00-22:55 New York time (handles daylight saving)
+OnCalendar=*-*-* 07..22:0/5 America/New_York
+# every 30 min overnight, 23:00-6:30
+OnCalendar=*-*-* 23,00..06:0/30 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target
