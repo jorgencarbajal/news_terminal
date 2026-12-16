@@ -14,13 +14,14 @@ STATE_FILE = Path("data/state/last_report.txt")
 RAW_DIR = Path("data/raw")
 NY = ZoneInfo("America/New_York")
 
-POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg"]
+POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial"]
 QUIET_LIMITS = {
     "cnbc": timedelta(hours=6),
     "whitehouse": timedelta(days=2),
     "fed_board": timedelta(days=7),
     "fedreg": timedelta(days=7),
     "fedreg_pi": timedelta(days=7),
+    "truthsocial": timedelta(days=3),
 }
 FEED_ONLY = ["cnbc"]
 
