@@ -1,0 +1,17 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or poll-fedreg.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   sudo cp deploy/poll-fedreg.service deploy/poll-fedreg.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only, turn the timer on:  sudo systemctl enable --now poll-fedreg.timer
+# Logs:                                 journalctl -u poll-fedreg -n 50 --no-pager
+
+[Unit]
+Description=Poll the Federal Register (public inspection + published) once
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/poll_fedreg.py
