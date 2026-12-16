@@ -1,0 +1,12 @@
+# Runs report.service. To install or update, see the comment at the top of report.service.
+
+[Unit]
+Description=Run report hourly 7:00-00:00 New York time
+
+[Timer]
+# on the hour, 00:00 and 7:00-23:00 New York time (00:00 adds the nightly extras)
+OnCalendar=*-*-* 00,07..23:00 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target

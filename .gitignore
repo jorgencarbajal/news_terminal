@@ -10,6 +10,9 @@ notes/
 # raw API pulls (licensed content)
 /data/raw/
 
+# tracks the last notification state
+/data/state/
+
 # derived tables (contain licensed headlines)
 /data/derived/
 
