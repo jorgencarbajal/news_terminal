@@ -20,7 +20,7 @@ CONTENT = "{http://purl.org/rss/1.0/modules/content/}"
 DC = "{http://purl.org/dc/elements/1.1/}"
 
 
-def fetch_feed(name, url) -> bytes:
+def fetch_feed(name: str, url: str) -> bytes:
     """
     downloads one White House feed, saves a raw copy only when it changed, and returns the XML bytes
     """

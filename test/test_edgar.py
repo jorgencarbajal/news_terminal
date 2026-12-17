@@ -1,5 +1,5 @@
 import gzip
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from news_terminal.sources import edgar as e
@@ -162,3 +162,27 @@ def test_fetch_feed_saves_only_changes(tmp_path, monkeypatch):
 
     saved = sorted(p.name for p in (tmp_path / "feed").glob("*.gz"))
     assert saved == ["20261216T150000Z_0.xml.gz", "20261216T151000Z_0.xml.gz"]
+
+
+# the daily list keeps only 8-K and 8-K/A, once per filing: 7 of 12 lines (Regency's joint filing counted once)
+def test_parse_daily():
+    filings = e.parse_daily(read("edgar_daily.idx"))
+    assert len(filings) == 7
+    assert filings["0001628280-26-079794"] == "1124804"
+    assert filings["0001193125-26-499455"] == "910606"
+
+
+# fetch_daily asks for the right quarter's file, saves it, and reads it from disk the second time
+def test_fetch_daily_url_and_saved_file(tmp_path, monkeypatch):
+    urls = []
+
+    def fake_get(url):
+        urls.append(url)
+        return b"list"
+
+    monkeypatch.setattr(e, "EDGAR_DIR", tmp_path)
+    monkeypatch.setattr(e, "get", fake_get)
+    assert e.fetch_daily(date(2026, 12, 16)) == b"list"
+    assert e.fetch_daily(date(2026, 12, 16)) == b"list"
+    assert urls == ["https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/form.20261216.idx"]
+    assert (tmp_path / "daily" / "20261216.idx.gz").exists()

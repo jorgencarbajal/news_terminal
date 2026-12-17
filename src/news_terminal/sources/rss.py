@@ -1,6 +1,7 @@
 """Shared RSS helper: downloads a feed and saves a raw copy only when it changed.
 Input: a feed URL and the folder for its raw copies; output: the feed's bytes."""
 from datetime import datetime, timezone
+from pathlib import Path
 
 import requests
 
@@ -9,7 +10,7 @@ from news_terminal.store.raw import save_raw
 HEADERS = {"User-Agent": "news-terminal/0.1 (personal project)"}
 
 
-def fetch_feed(url, folder) -> bytes:
+def fetch_feed(url: str, folder: Path) -> bytes:
     """
     downloads one feed, saves a raw copy in folder only when it changed since the last save, and returns the XML bytes
     """

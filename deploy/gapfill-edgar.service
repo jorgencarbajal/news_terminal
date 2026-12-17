@@ -1,0 +1,18 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or gapfill-edgar.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   sudo cp deploy/gapfill-edgar.service deploy/gapfill-edgar.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only, turn the timer on:  sudo systemctl enable --now gapfill-edgar.timer
+#   (the first run checks the last 7 days; days older than the poller's start are collected in full, ~15-20 minutes)
+# Logs:                                 journalctl -u gapfill-edgar -n 50 --no-pager
+
+[Unit]
+Description=Check the last 7 days of SEC EDGAR daily lists and collect any 8-K the poller missed
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/gapfill_edgar.py

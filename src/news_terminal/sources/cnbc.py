@@ -27,7 +27,7 @@ CNBC_DIR = RAW_DIR / "cnbc"
 META = "{http://search.cnbc.com/rss/2.0/modules/siteContentMetadata}"
 
 
-def fetch_feed(name, url) -> bytes:
+def fetch_feed(name: str, url: str) -> bytes:
     """
     downloads one CNBC feed, saves a raw copy only when it changed since the last save, and returns the XML bytes for parsing
     """    

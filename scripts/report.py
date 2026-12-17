@@ -2,6 +2,7 @@
 Input: the articles table, systemctl, data/raw/; output: one ntfy.sh message and data/state/last_report.txt."""
 import os
 import subprocess
+import psycopg
 import requests
 
 from pathlib import Path
@@ -44,7 +45,7 @@ def write_since(now: datetime) -> None:
     STATE_FILE.write_text(now.isoformat())
 
 
-def source_stats(conn, since: datetime) -> list[tuple]:
+def source_stats(conn: psycopg.Connection, since: datetime) -> list[tuple]:
     """
     one row per source: (source, total, new, newest collected_at, new empty bodies)
     """
@@ -90,7 +91,7 @@ def raw_sizes() -> dict[str, float]:
     return sizes
 
 
-def db_size(conn) -> float:
+def db_size(conn: psycopg.Connection) -> float:
     """
     size of the connected database in MB, for the nightly report
     """

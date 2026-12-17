@@ -2,6 +2,7 @@
 Input: the Federal Register JSON API; output: raw JSON and text saved under data/raw/fedreg/ and a Record for each document."""
 import re
 from datetime import datetime, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 
@@ -29,7 +30,7 @@ EO_RE = re.compile(r"\(EO (\d+)\)")
 NY = ZoneInfo("America/New_York")
 
 
-def fetch_json(url, params, folder) -> dict:
+def fetch_json(url: str, params: dict, folder: Path) -> dict:
     """
     downloads one API list, saves a raw copy in folder only when it changed since the last save, and returns the parsed JSON
     """
@@ -44,7 +45,7 @@ def fetch_json(url, params, folder) -> dict:
     return resp.json()
 
 
-def fetch_text(url, path) -> str:
+def fetch_text(url: str, path: Path) -> str:
     """
     returns one document's raw text, downloading and saving it to path only the first time
     """

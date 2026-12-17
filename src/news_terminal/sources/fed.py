@@ -20,7 +20,7 @@ HEADERS = {"User-Agent": "news-terminal/0.1 (personal project)"}
 FED_DIR = RAW_DIR / "fed"
 
 
-def fetch_feed(name, url) -> bytes:
+def fetch_feed(name: str, url: str) -> bytes:
     """
     downloads one Fed feed, saves a raw copy only when it changed since the last save, and returns the XML bytes for parsing
     """

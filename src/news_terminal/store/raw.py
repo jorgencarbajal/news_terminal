@@ -6,6 +6,6 @@ from pathlib import Path
 RAW_DIR =  Path("data/raw")
 
 
-def save_raw(path, data) -> None:
+def save_raw(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)

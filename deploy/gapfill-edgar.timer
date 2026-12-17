@@ -1,0 +1,12 @@
+# Runs gapfill-edgar.service. To install or update, see the comment at the top of gapfill-edgar.service.
+
+[Unit]
+Description=Run gapfill-edgar once a day at 7:00 New York time
+
+[Timer]
+# every day at 7:00 New York time (handles daylight saving); yesterday's daily list is posted by then
+OnCalendar=*-*-* 07:00 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target

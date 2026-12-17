@@ -7,7 +7,8 @@ import json
 import requests
 import xml.etree.ElementTree as ET
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 
@@ -63,7 +64,7 @@ ITEM_NAMES = {
 }
 
 
-def get(url, params=None) -> bytes:
+def get(url: str, params: dict | None = None) -> bytes:
     """
     download one SEC url with our User-Agent, raise on an HTTP error, then pause to stay under SEC's rate limit
     """
@@ -73,21 +74,21 @@ def get(url, params=None) -> bytes:
     return resp.content
 
 
-def save_gz(path, data) -> None:
+def save_gz(path: Path, data: bytes) -> None:
     """
     save bytes gzipped at path (the path should end in .gz)
     """
     save_raw(path, gzip.compress(data))
 
 
-def read_gz(path) -> bytes:
+def read_gz(path: Path) -> bytes:
     """
     read a gzipped raw file back into its original bytes
     """
     return gzip.decompress(path.read_bytes())
 
 
-def fetch_file(url, path) -> bytes:
+def fetch_file(url: str, path: Path) -> bytes:
     """
     return one file's bytes, downloading and saving it gzipped only the first time
     """
@@ -98,7 +99,7 @@ def fetch_file(url, path) -> bytes:
     return data
 
 
-def fetch_feed(start=0) -> bytes:
+def fetch_feed(start: int = 0) -> bytes:
     """
     download one page of the latest 8-K filings feed, save a gzipped copy only when its entries changed, and return the XML bytes
     """
@@ -113,7 +114,7 @@ def fetch_feed(start=0) -> bytes:
     return data
 
 
-def parse_feed(xml) -> list[dict]:
+def parse_feed(xml: bytes) -> list[dict]:
     """
     turn one feed page into a list of dicts, one per entry, keeping only 8-K and 8-K/A
     """
@@ -132,14 +133,14 @@ def parse_feed(xml) -> list[dict]:
     return items
 
 
-def filing_folder(cik, accession) -> str:
+def filing_folder(cik: str, accession: str) -> str:
     """
     the url of one filing's folder on SEC, e.g. .../data/1124804/000162828026079794
     """
     return f"{ARCHIVES}/{int(cik)}/{accession.replace('-', '')}"
 
 
-def parse_header(text) -> dict:
+def parse_header(text: str) -> dict:
     """
     read a filing's header file: acceptance time in UTC, form, item codes, and each filer's name, CIK and industry (SIC) code
     """
@@ -155,7 +156,7 @@ def parse_header(text) -> dict:
     }
 
 
-def parse_index(html) -> list[str]:
+def parse_index(html: bytes) -> list[str]:
     """
     read a filing's -index.htm page and return the file names of the main 8-K and each EX-99 exhibit, in page order
     """
@@ -170,7 +171,7 @@ def parse_index(html) -> list[str]:
     return names
 
 
-def html_to_text(html) -> str:
+def html_to_text(html: bytes) -> str:
     """
     turn one document's HTML into plain text: body only, hidden XBRL data removed, one line per paragraph or table row
     """
@@ -211,7 +212,31 @@ def load_tickers() -> dict[int, list[str]]:
     return tickers
 
 
-def to_record(header, accession, body, tickers) -> Record:
+def fetch_daily(day: date) -> bytes:
+    """
+    one day's list of every filing (form.YYYYMMDD.idx), downloaded once and read from disk after that
+    """
+    quarter = (day.month - 1) // 3 + 1
+    url = f"{DAILY_URL}/{day.year}/QTR{quarter}/form.{day:%Y%m%d}.idx"
+    return fetch_file(url, EDGAR_DIR / "daily" / f"{day:%Y%m%d}.idx.gz")    
+
+
+def parse_daily(data:bytes) -> dict[str, str]:
+    """
+    read one day's filing list and return {accession number: CIK} for every 8-K and 8-K/A (joint filings once)
+    """
+    filings = {}
+    for line in data.decode("utf-8", errors="replace").splitlines():
+        parts = line.split()
+        if len(parts) < 5 or parts[0] not in FORMS:
+            continue
+        accession = parts[-1].split("/")[-1].removesuffix(".txt")
+        if accession not in filings:
+            filings[accession] = parts[-3]
+    return filings
+
+
+def to_record(header: dict, accession: str, body: str, tickers: dict[int, list[str]]) -> Record:
     """
     turn one filing's parsed header and body into a Record, tagged with its item codes, industry codes and amendment flag
     """
@@ -257,7 +282,7 @@ def to_record(header, accession, body, tickers) -> Record:
     )
 
 
-def collect(cik, accession, tickers) -> Record:
+def collect(cik: str, accession: str, tickers: dict[int, list[str]]) -> Record:
     """
     fetch one filing's header, index page and documents (each saved once, gzipped) and return its Record
     """

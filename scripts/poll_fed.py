@@ -8,6 +8,7 @@ import time
 
 import requests
 
+from news_terminal.record import Record
 from news_terminal.store import db
 from news_terminal.sources import fed
 
@@ -21,7 +22,7 @@ seen = db.saved_ids(conn, "fed_board", VERSION)
 
 # seen = set()
 
-def save(record) -> None:
+def save(record: Record) -> None:
     # OUT.parent.mkdir(parents=True, exist_ok=True)
     # with OUT.open("a", encoding="utf-8") as f:
     #     f.write(json.dumps(asdict(record), default=str) + "\n")
