@@ -1,0 +1,18 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or poll-edgar.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   sudo cp deploy/poll-edgar.service deploy/poll-edgar.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only, turn the timer on:  sudo systemctl enable --now poll-edgar.timer
+#   (the first run reads up to 10 feed pages, about 1,000 filings, and takes ~25 minutes)
+# Logs:                                 journalctl -u poll-edgar -n 50 --no-pager
+
+[Unit]
+Description=Poll SEC EDGAR for new 8-K and 8-K/A filings once
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/poll_edgar.py

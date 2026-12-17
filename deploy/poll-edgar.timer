@@ -1,0 +1,14 @@
+# Runs poll-edgar.service. To install or update, see the comment at the top of poll-edgar.service.
+
+[Unit]
+Description=Run poll-edgar every 5 minutes 6:00-22:00 New York time on weekdays, hourly otherwise
+
+[Timer]
+# every 5 min, Mon-Fri 6:00-21:55 New York time, while EDGAR accepts filings (handles daylight saving)
+OnCalendar=Mon..Fri 06..21:0/5 America/New_York
+# plus once an hour, all the time (catches the last filings at 22:00 and anything late)
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

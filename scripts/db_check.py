@@ -15,6 +15,9 @@ QUERIES = {
         ORDER BY published_at DESC NULLS LAST LIMIT 10""",
     "Empty bodies": """
         SELECT source, url FROM articles WHERE body = '' AND source NOT IN ('cnbc')""",
+    "10 newest EDGAR": """
+        SELECT published_at, headline, tickers, length(body) FROM articles
+        WHERE source = 'edgar_8k' ORDER BY published_at DESC LIMIT 10""",
 }
 
 with db.connect() as conn:
