@@ -1,4 +1,4 @@
-"""One polling pass for the Federal Register: fetch both lists, then fetch the text of every new presidential document and save it.
+"""One polling pass for the Federal Register: fetch the public inspection list and the presidential and trade published lists, then fetch the text of every new presidential or trade-agency document (USTR, BIS, ITA, USITC) and save it.
 Input: the Federal Register API (live) and the articles table (documents already saved); output: new rows in articles."""
 import time
 from collections.abc import Callable
@@ -10,12 +10,16 @@ from news_terminal.sources import fedreg as fr
 VERSION = "fedreg_v1"
 conn = db.connect()
 
-def poll(source: str, url: str, params: dict, parse: Callable[[dict], list[dict]]) -> None:
+# v1: def poll(source: str, url: str, params: dict, parse: Callable[[dict], list[dict]]) -> None:
+# v2: adds folder, the name of the raw folder for this list, so the trade list gets its own
+def poll(source: str, url: str, params: dict, parse: Callable[[dict], list[dict]], folder: str) -> None:
     """
     fetch one list, then fetch, parse and save every document not saved yet
     """
     try:
-        items = parse(fr.fetch_json(url, params, fr.FR_DIR / source / "lists"))
+        # v1: items = parse(fr.fetch_json(url, params, fr.FR_DIR / source / "lists"))
+        # v2: lists saved under folder, so each list has its own raw folder
+        items = parse(fr.fetch_json(url, params, fr.FR_DIR / folder / "lists"))
     except requests.RequestException as e:
         print("WARNING list failed:", source, e)
         return
@@ -41,7 +45,12 @@ def poll(source: str, url: str, params: dict, parse: Callable[[dict], list[dict]
         conn.commit()
         time.sleep(1)
 
-poll("fedreg_pi", fr.PI_URL, fr.PI_PARAMS, fr.parse_pi)
-poll("fedreg", fr.DOCS_URL, fr.DOCS_PARAMS, fr.parse_docs)
+# v1: presidential lists only
+# poll("fedreg_pi", fr.PI_URL, fr.PI_PARAMS, fr.parse_pi)
+# poll("fedreg", fr.DOCS_URL, fr.DOCS_PARAMS, fr.parse_docs)
+# v2: each list names its raw folder, plus the trade published list
+poll("fedreg_pi", fr.PI_URL, fr.PI_PARAMS, fr.parse_pi, "fedreg_pi")
+poll("fedreg", fr.DOCS_URL, fr.DOCS_PARAMS, fr.parse_docs, "fedreg")
+poll("fedreg", fr.DOCS_URL, fr.TRADE_PARAMS, fr.parse_docs, "fedreg_trade")
 
 conn.close()

@@ -7,9 +7,14 @@ from news_terminal.sources import fedreg as fr
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
-# the saved public inspection list (94 documents, 2 presidential), parsed
+# the saved public inspection list (94 documents, 2 presidential, 7 trade), parsed
 def load_pi():
     return fr.parse_pi(json.loads((FIXTURES / "fedreg_pi_current.json").read_text(encoding="utf-8")))
+
+
+# the two presidential documents from the public inspection list: the EO and the permit
+def load_pi_presidential():
+    return [i for i in load_pi() if i["agency"] is None]
 
 
 # the saved published list (newest 20 presidential documents), parsed
@@ -17,15 +22,23 @@ def load_docs():
     return fr.parse_docs(json.loads((FIXTURES / "fedreg_documents.json").read_text(encoding="utf-8")))
 
 
-# public inspection keeps only the 2 presidential documents out of 94
-def test_parse_pi_keeps_presidential_only():
+# the saved trade published list (newest 100 USTR, BIS, ITA and USITC documents), parsed
+def load_trade_docs():
+    return fr.parse_docs(json.loads((FIXTURES / "fedreg_trade_documents.json").read_text(encoding="utf-8")))
+
+
+# public inspection keeps the 2 presidential and 7 trade documents out of 94
+def test_parse_pi_keeps_presidential_and_trade():
     items = load_pi()
-    assert [i["document_number"] for i in items] == ["2026-25680", "2026-25681"]
+    assert [i["document_number"] for i in items] == [
+        "2026-25552", "2026-25558", "2026-25584", "2026-25621", "2026-25622", "2026-25623", "2026-25624",
+        "2026-25680", "2026-25681"]
+    assert [i["agency"] for i in items] == ["bis", "ustr", "usitc", "ita", "ita", "ita", "ita", None, None]
 
 
 # the EO number comes from "(EO 14443)" in the title; the permit has none
 def test_parse_pi_eo_from_title():
-    eo, permit = load_pi()
+    eo, permit = load_pi_presidential()
     assert eo["eo"] == "14443"
     assert permit["eo"] is None
     assert eo["subtype"] is None
@@ -33,7 +46,7 @@ def test_parse_pi_eo_from_title():
 
 # titles lose the API's trailing spaces, and filed_at keeps its time
 def test_parse_pi_title_and_time():
-    eo = load_pi()[0]
+    eo = load_pi_presidential()[0]
     assert eo["title"] == "Violent Crime, National Compact To Defeat; Establishment (EO 14443)"
     assert eo["published_at"] == datetime(2026, 12, 15, 16, 15, tzinfo=timezone.utc)
 
@@ -98,9 +111,64 @@ def test_to_record_proclamation():
 
 # a public inspection EO has an EO tag but no subtype; the permit has only "fedreg"
 def test_to_record_public_inspection():
-    eo, permit = load_pi()
+    eo, permit = load_pi_presidential()
     assert fr.to_record(eo, "fedreg_pi", "").tags == ["fedreg", "eo:14443"]
     assert fr.to_record(permit, "fedreg_pi", "").tags == ["fedreg"]
+
+
+# trade_agency skips agencies not in TRADE_AGENCIES (Commerce) and entries with no slug
+def test_trade_agency():
+    commerce = {"name": "Commerce Department", "slug": "commerce-department"}
+    bis = {"name": "Industry and Security Bureau", "slug": "industry-and-security-bureau"}
+    assert fr.trade_agency([commerce, bis]) == "bis"
+    assert fr.trade_agency([commerce]) is None
+    assert fr.trade_agency([{"raw_name": "Some Office"}]) is None
+    assert fr.trade_agency([]) is None
+
+
+# a public inspection trade document gets its agency and uses its type as the subtype
+def test_parse_pi_trade_document():
+    bis = load_pi()[0]
+    assert bis["document_number"] == "2026-25552"
+    assert bis["agency"] == "bis"
+    assert bis["subtype"] == "Notice"
+    assert bis["eo"] is None
+    assert bis["title"].startswith("Section 232 National Security Investigation of Imports of Batteries")
+
+
+# the trade published list: every document has a trade agency, and Notice or Rule as subtype
+def test_parse_docs_trade():
+    items = load_trade_docs()
+    assert len(items) == 100
+    assert {i["agency"] for i in items} == {"ustr", "bis", "ita", "usitc"}
+    assert {i["subtype"] for i in items} == {"Notice", "Rule"}
+    first = items[0]
+    assert first["document_number"] == "2026-25735"
+    assert first["agency"] == "usitc"
+    assert first["published_at"] == datetime(2026, 12, 17, 5, 0, tzinfo=timezone.utc)
+
+
+# presidential published documents have no agency field in the list, so agency is None
+def test_parse_docs_presidential_has_no_agency():
+    assert {i["agency"] for i in load_docs()} == {None}
+
+
+# a trade document gets fedreg, fr:<type>, trade and agency:<name>
+def test_to_record_trade():
+    rule = next(i for i in load_trade_docs() if i["document_number"] == "2026-25447")
+    assert fr.to_record(rule, "fedreg", "").tags == ["fedreg", "fr:rule", "trade", "agency:bis"]
+    bis = load_pi()[0]
+    assert fr.to_record(bis, "fedreg_pi", "").tags == ["fedreg", "fr:notice", "trade", "agency:bis"]
+
+
+# the Entity List rule's published text keeps the company names, with no tags left
+def test_text_to_body_entity_list():
+    raw = (FIXTURES / "fedreg_2026-23999.txt").read_text(encoding="utf-8")
+    body = fr.text_to_body(raw)
+    assert body.startswith("[Federal Register Volume 91, Number 226")
+    assert body.endswith("BILLING CODE 3510-33-P")
+    assert "Megaspeed International Pte. Ltd." in body
+    assert "<pre>" not in body and "<html>" not in body
 
 
 # fetch_text reads an already saved file and never goes to the network
