@@ -1,0 +1,17 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or poll-fed-regional.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   sudo cp deploy/poll-fed-regional.service deploy/poll-fed-regional.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only, turn the timer on:  sudo systemctl enable --now poll-fed-regional.timer
+# Logs:                                 journalctl -u poll-fed-regional -n 50 --no-pager
+
+[Unit]
+Description=Poll the New York, Dallas, San Francisco and Richmond Fed speeches once
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/poll_fed_regional.py

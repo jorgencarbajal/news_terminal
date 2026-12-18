@@ -23,7 +23,9 @@ NY = ZoneInfo("America/New_York")
 # v4: adds poll-boe
 # POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe"]
 # v5: adds poll-boj
-POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj"]
+# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj"]
+# v6: adds poll-fed-regional
+POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional"]
 QUIET_LIMITS = {
     "cnbc": timedelta(hours=6),
     "whitehouse": timedelta(days=2),
@@ -37,6 +39,10 @@ QUIET_LIMITS = {
     "ecb": timedelta(days=14),
     "boe": timedelta(days=14),
     "boj": timedelta(days=30),
+    "fedr_ny": timedelta(days=30),
+    "fedr_dallas": timedelta(days=45),
+    "fedr_richmond": timedelta(days=60),
+    "fedr_sf": timedelta(days=180),
 }
 # v1: FEED_ONLY = ["cnbc"]
 # v2: adds bloomberg (headline and summary only)
