@@ -1,0 +1,12 @@
+# Runs poll-boj.service. To install or update, see the comment at the top of poll-boj.service.
+
+[Unit]
+Description=Run poll-boj every 5 minutes, around the clock
+
+[Timer]
+# every 5 min, every day (the BoJ posts during Tokyo hours, about 19:00-04:00 New York time)
+OnCalendar=*:0/5
+Persistent=true
+
+[Install]
+WantedBy=timers.target

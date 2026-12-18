@@ -1,0 +1,18 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or poll-boj.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   uv sync    (first time: installs pypdf, new on 2026-12-18)
+#   sudo cp deploy/poll-boj.service deploy/poll-boj.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only, turn the timer on:  sudo systemctl enable --now poll-boj.timer
+# Logs:                                 journalctl -u poll-boj -n 50 --no-pager
+
+[Unit]
+Description=Poll the Bank of Japan feed and speeches page once
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/poll_boj.py
