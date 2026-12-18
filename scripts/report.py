@@ -15,7 +15,9 @@ STATE_FILE = Path("data/state/last_report.txt")
 RAW_DIR = Path("data/raw")
 NY = ZoneInfo("America/New_York")
 
-POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr"]
+# v1: POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr"]
+# v2: adds poll-bloomberg
+POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg"]
 QUIET_LIMITS = {
     "cnbc": timedelta(hours=6),
     "whitehouse": timedelta(days=2),
@@ -25,8 +27,11 @@ QUIET_LIMITS = {
     "truthsocial": timedelta(days=3),
     "edgar_8k": timedelta(days=4),
     "ustr": timedelta(days=7),
+    "bloomberg": timedelta(hours=6),
 }
-FEED_ONLY = ["cnbc"]
+# v1: FEED_ONLY = ["cnbc"]
+# v2: adds bloomberg (headline and summary only)
+FEED_ONLY = ["cnbc", "bloomberg"]
 
 
 def read_since(now: datetime) -> datetime:
