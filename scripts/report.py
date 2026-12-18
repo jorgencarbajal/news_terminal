@@ -19,7 +19,9 @@ NY = ZoneInfo("America/New_York")
 # v2: adds poll-bloomberg
 # POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg"]
 # v3: adds poll-ecb
-POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb"]
+# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb"]
+# v4: adds poll-boe
+POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe"]
 QUIET_LIMITS = {
     "cnbc": timedelta(hours=6),
     "whitehouse": timedelta(days=2),
@@ -31,6 +33,7 @@ QUIET_LIMITS = {
     "ustr": timedelta(days=7),
     "bloomberg": timedelta(hours=6),
     "ecb": timedelta(days=14),
+    "boe": timedelta(days=14),
 }
 # v1: FEED_ONLY = ["cnbc"]
 # v2: adds bloomberg (headline and summary only)
