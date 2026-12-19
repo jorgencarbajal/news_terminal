@@ -1,0 +1,22 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or poll-fred.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   grep -q FRED_API_KEY .env || echo "add FRED_API_KEY to .env first"
+#   sudo cp deploy/poll-fred.service deploy/poll-fred.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only, load the old high-yield spread file (from the laptop, then on Kepler):
+#   Kepler: mkdir -p data/raw/fred/history
+#   laptop: scp data/raw/fred/history/BAMLH0A0HYM2.csv kepler:apps/news_terminal/data/raw/fred/history/
+#   Kepler: .venv/bin/python scripts/load_hy_history.py    (should print saved 7753)
+# First time only, turn the timer on:  sudo systemctl enable --now poll-fred.timer
+# Logs:                                 journalctl -u poll-fred -n 50 --no-pager
+
+[Unit]
+Description=Poll FRED economic data, credit spreads and the release calendar once
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/poll_fred.py

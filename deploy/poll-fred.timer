@@ -1,0 +1,17 @@
+# Runs poll-fred.service. To install or update, see the comment at the top of poll-fred.service.
+
+[Unit]
+Description=Run poll-fred 5 times on weekdays, after FRED posts the morning releases, midday numbers and late-afternoon rates (New York time)
+
+[Timer]
+# weekdays, New York time: 9:15 after the 8:30 releases reach FRED (CPI ~9:03, payrolls ~8:50); 10:30 and 12:00 for 10:00 releases, VIX and the ICE spreads (~11:25);
+# 17:30 for the daily rates and breakevens (~16:15-17:05); 21:00 to catch anything late. Only the 9:15 run saves the release calendar (poll_fred.py checks the hour).
+OnCalendar=Mon..Fri 09:15 America/New_York
+OnCalendar=Mon..Fri 10:30 America/New_York
+OnCalendar=Mon..Fri 12:00 America/New_York
+OnCalendar=Mon..Fri 17:30 America/New_York
+OnCalendar=Mon..Fri 21:00 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target
