@@ -1,0 +1,13 @@
+# Runs poll-refunding.service. To install or update, see the comment at the top of poll-refunding.service.
+
+[Unit]
+Description=Run poll-refunding once on weekdays at 17:00 New York time, after all three refunding release slots
+
+[Timer]
+# documents come out about 3 days a quarter (Monday 3:00 pm, Wednesday 8:30 am, Friday noon); one check a day catches them,
+# and published_at comes from Treasury's own release time on the page, so checking late loses nothing
+OnCalendar=Mon..Fri 17:00 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target
