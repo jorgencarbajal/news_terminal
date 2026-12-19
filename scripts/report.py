@@ -25,7 +25,9 @@ NY = ZoneInfo("America/New_York")
 # v5: adds poll-boj
 # POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj"]
 # v6: adds poll-fed-regional
-POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional"]
+# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional"]
+# v7: adds poll-treasury
+POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury"]
 QUIET_LIMITS = {
     "cnbc": timedelta(hours=6),
     "whitehouse": timedelta(days=2),
@@ -43,6 +45,8 @@ QUIET_LIMITS = {
     "fedr_dallas": timedelta(days=45),
     "fedr_richmond": timedelta(days=60),
     "fedr_sf": timedelta(days=180),
+    "treasury_yc": timedelta(days=5),
+    "treasury_auctions": timedelta(days=5),
 }
 # v1: FEED_ONLY = ["cnbc"]
 # v2: adds bloomberg (headline and summary only)
@@ -70,6 +74,21 @@ def source_stats(conn: psycopg.Connection, since: datetime) -> list[tuple]:
     """
     one row per source: (source, total, new, newest collected_at, new empty bodies)
     """
+    # v1: articles only
+    # return conn.execute(
+    #     """
+    #     SELECT source,
+    #            count(*),
+    #            count(*) FILTER (WHERE collected_at > %(since)s),
+    #            max(collected_at),
+    #            count(*) FILTER (WHERE collected_at > %(since)s AND body = '')
+    #     FROM articles
+    #     GROUP BY source
+    #     ORDER BY source
+    #     """,
+    #     {"since": since},
+    # ).fetchall()
+    # v2: also counts the number tables (observations by source, auctions as one source); they have no body, so empty = 0
     return conn.execute(
         """
         SELECT source,
@@ -79,7 +98,15 @@ def source_stats(conn: psycopg.Connection, since: datetime) -> list[tuple]:
                count(*) FILTER (WHERE collected_at > %(since)s AND body = '')
         FROM articles
         GROUP BY source
-        ORDER BY source
+        UNION ALL
+        SELECT source, count(*), count(*) FILTER (WHERE collected_at > %(since)s), max(collected_at), 0
+        FROM observations
+        GROUP BY source
+        UNION ALL
+        SELECT 'treasury_auctions', count(*), count(*) FILTER (WHERE collected_at > %(since)s), max(collected_at), 0
+        FROM auctions
+        HAVING count(*) > 0
+        ORDER BY 1
         """,
         {"since": since},
     ).fetchall()

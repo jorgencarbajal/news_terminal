@@ -2,8 +2,11 @@ import os
 import psycopg
 
 from pathlib import Path
+from psycopg.types.json import Jsonb
+from datetime import date
 from dotenv import load_dotenv
 from dataclasses import asdict
+
 from news_terminal.record import Record
 
 load_dotenv()
@@ -72,3 +75,46 @@ def saved_ids(conn: psycopg.Connection, source: str, version: str) -> set[str]:
         (source, version),
     ).fetchall()
     return {r[0] for r in rows}
+
+
+def insert_observation(conn: psycopg.Connection, source: str, series: str, obs_date: date,
+                       value: float | None, vintage: date, version: str) -> bool:
+    """
+    Save one number unless it equals the latest saved value for the same source, series, day and version. Returns True if a row was added.
+    """
+    cur = conn.execute(
+        """
+        INSERT INTO observations (source, series, obs_date, value, vintage, version, collected_at)
+        SELECT %(source)s, %(series)s, %(obs_date)s, %(value)s::double precision, %(vintage)s, %(version)s, now()
+        WHERE %(value)s::double precision IS DISTINCT FROM (
+            SELECT value FROM observations
+            WHERE source = %(source)s AND series = %(series)s AND obs_date = %(obs_date)s AND version = %(version)s
+            ORDER BY vintage DESC LIMIT 1
+        )
+        ON CONFLICT (source, series, obs_date, vintage, version) DO NOTHING
+        """,
+        {"source": source, "series": series, "obs_date": obs_date, "value": value,
+         "vintage": vintage, "version": version},
+    )
+    return cur.rowcount == 1
+
+
+def insert_auction(conn: psycopg.Connection, auction: dict, version: str) -> bool:
+    """
+    Save one auction's results (key columns plus the full record as JSON) unless it's already saved. Returns True if a row was added.
+    """
+    row = auction | {"raw": Jsonb(auction["raw"]), "version": version}
+    cur = conn.execute(
+        """
+        INSERT INTO auctions (cusip, auction_date, issue_date, security_type, security_term, offering_amount,
+                              high_yield, high_rate, investment_rate, bid_to_cover, dealers_awarded,
+                              indirect_awarded, direct_awarded, soma_awarded, raw, version, collected_at)
+        VALUES (%(cusip)s, %(auction_date)s, %(issue_date)s, %(security_type)s, %(security_term)s,
+                %(offering_amount)s, %(high_yield)s, %(high_rate)s, %(investment_rate)s, %(bid_to_cover)s,
+                %(dealers_awarded)s, %(indirect_awarded)s, %(direct_awarded)s, %(soma_awarded)s,
+                %(raw)s, %(version)s, now())
+        ON CONFLICT (cusip, auction_date, version) DO NOTHING
+        """,
+        row,
+    )
+    return cur.rowcount == 1

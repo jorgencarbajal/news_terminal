@@ -1,0 +1,17 @@
+# Runs poll-treasury.service. To install or update, see the comment at the top of poll-treasury.service.
+
+[Unit]
+Description=Run poll-treasury 7 times on weekdays: after the auction closes and in the late afternoon (New York time)
+
+[Timer]
+# weekdays, New York time: just after the 11:00/11:30 and 13:00 auction closes, then three late-afternoon runs for the yield curve and any odd-time auction
+OnCalendar=Mon..Fri 11:35,45 America/New_York
+OnCalendar=Mon..Fri 13:05,15 America/New_York
+OnCalendar=Mon..Fri 16:30 America/New_York
+OnCalendar=Mon..Fri 18,20:00 America/New_York
+# each run starts up to 2 minutes late, at random, so the requests don't land at the exact same second every day
+RandomizedDelaySec=120
+Persistent=true
+
+[Install]
+WantedBy=timers.target

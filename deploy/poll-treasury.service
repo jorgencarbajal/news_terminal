@@ -1,0 +1,18 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or poll-treasury.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   .venv/bin/python -c "from news_terminal.store import db; db.create_tables()"    (first time: creates the observations and auctions tables)
+#   sudo cp deploy/poll-treasury.service deploy/poll-treasury.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only, turn the timer on:  sudo systemctl enable --now poll-treasury.timer
+# Logs:                                 journalctl -u poll-treasury -n 50 --no-pager
+
+[Unit]
+Description=Poll Treasury auction results and the daily yield curve once
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/poll_treasury.py

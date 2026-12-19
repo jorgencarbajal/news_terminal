@@ -15,3 +15,37 @@ CREATE TABLE IF NOT EXISTS articles (
     text_hash     TEXT NOT NULL,
     UNIQUE (source, source_id, version)
 );
+
+CREATE TABLE IF NOT EXISTS observations (
+    id            BIGSERIAL PRIMARY KEY,
+    source        TEXT NOT NULL,
+    series        TEXT NOT NULL,
+    obs_date      DATE NOT NULL,
+    value         DOUBLE PRECISION,
+    vintage       DATE NOT NULL,
+    version       TEXT NOT NULL,
+    collected_at  TIMESTAMPTZ NOT NULL,
+    UNIQUE (source, series, obs_date, vintage, version)
+);
+
+CREATE TABLE IF NOT EXISTS auctions (
+    id                BIGSERIAL PRIMARY KEY,
+    cusip             TEXT NOT NULL,
+    auction_date      DATE NOT NULL,
+    issue_date        DATE,
+    security_type     TEXT NOT NULL,
+    security_term     TEXT NOT NULL,
+    offering_amount   BIGINT,
+    high_yield        DOUBLE PRECISION,
+    high_rate         DOUBLE PRECISION,
+    investment_rate   DOUBLE PRECISION,
+    bid_to_cover      DOUBLE PRECISION,
+    dealers_awarded   BIGINT,
+    indirect_awarded  BIGINT,
+    direct_awarded    BIGINT,
+    soma_awarded      BIGINT,
+    raw               JSONB NOT NULL,
+    version           TEXT NOT NULL,
+    collected_at      TIMESTAMPTZ NOT NULL,
+    UNIQUE (cusip, auction_date, version)
+);
