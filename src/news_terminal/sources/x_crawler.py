@@ -17,7 +17,8 @@ load_dotenv()
 
 COOKIES_FILE = Path("data/state/x_cookies.json")
 TIMELINE_DIR = RAW_DIR / "x" / "timeline"
-MAX_SCROLLS = 5
+MAX_SCROLLS = 60        # enough to catch up after a day or so offline; it stops sooner once it reaches saved posts
+FIRST_RUN_SCROLLS = 5   # for an account with nothing saved yet
 
 
 def load_cookies() -> list[dict]:
@@ -85,7 +86,7 @@ def fetch_links(page, handle: str, newest_id: int | None) -> tuple[list[tuple[st
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     found = {}
     reached = False
-    for i in range(MAX_SCROLLS + 1):
+    for i in range((FIRST_RUN_SCROLLS if newest_id is None else MAX_SCROLLS) + 1):
         html = page.content()
         save_raw(TIMELINE_DIR / handle / f"{stamp}_{i}.html.gz", gzip.compress(html.encode("utf-8")))
         links = parse_links(html, handle)
