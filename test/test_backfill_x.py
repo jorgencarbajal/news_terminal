@@ -80,6 +80,24 @@ def test_resume_after_timeout(world):
     assert rows == {"1", "2", "3", "4", "5"}
 
 
+# a slow job is waited for, not given up on after the first 5 minutes
+def test_slow_job(world, monkeypatch):
+    sent, rows, broken = world
+    broken.append(True)
+    download, calls = bf.x_brightdata.download, []
+
+    def slow(snapshot):
+        calls.append(snapshot)
+        if len(calls) == 3:
+            broken.clear()
+        return download(snapshot)
+
+    monkeypatch.setattr(bf.x_brightdata, "download", slow)
+    bf.main()
+    assert calls[:3] == ["s1", "s1", "s1"]
+    assert rows == {"1", "2", "3", "4", "5"}
+
+
 # nothing is sent without a typed yes
 def test_no_means_no(world, monkeypatch):
     monkeypatch.setattr("builtins.input", lambda text: "no")
