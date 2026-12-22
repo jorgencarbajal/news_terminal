@@ -77,6 +77,17 @@ def saved_ids(conn: psycopg.Connection, source: str, version: str) -> set[str]:
     return {r[0] for r in rows}
 
 
+def newest_x_id(conn: psycopg.Connection, handle: str) -> int | None:
+    """
+    Given a db connection and an X handle, return the newest saved post ID for that account, or None if none is saved yet
+    """
+    row = conn.execute(
+        "SELECT max(source_id::bigint) FROM articles WHERE source = 'x' AND lower(author) = lower(%s)",
+        (handle,),
+    ).fetchone()
+    return row[0]
+
+
 def insert_observation(conn: psycopg.Connection, source: str, series: str, obs_date: date,
                        value: float | None, vintage: date, version: str) -> bool:
     """
