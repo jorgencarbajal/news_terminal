@@ -50,8 +50,11 @@ def download(snapshot_id: str) -> list[dict]:
 
 
 def to_record(post: dict) -> Record:
-    """Turns one Bright Data post into a Record: first line as headline, full text as body, cashtags as tickers."""
+    """Turns one Bright Data post into a Record: first line as headline, full text plus any quoted post (long ones arrive cut off) as body, cashtags as tickers."""
     text = html.unescape(post.get("description") or "")
+    quoted = post.get("quoted_post") or {}
+    if quoted.get("description"):
+        text = f"{text}\n\nQuoting @{quoted['profile_id']}: {html.unescape(quoted['description'])}".strip()
     if not text.strip():
         text = "[video]" if post.get("videos") else "[image]" if post.get("photos") else ""
     handle = post["user_posted"]

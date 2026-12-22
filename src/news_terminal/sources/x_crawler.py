@@ -58,8 +58,7 @@ def parse_links(html: str, handle: str) -> list[tuple[str, str]]:
         time = article.find("time")
         if time is None:
             continue
-        context = article.select_one('[data-testid="socialContext"]')
-        if context and "Pinned" in context.get_text():
+        if article.select_one('[data-testid="socialContext"]'):   # "Pinned" or "... reposted"
             continue
         href = time.find_parent("a")["href"]
         if href.split("/")[1].lower() != handle.lower():
@@ -68,8 +67,14 @@ def parse_links(html: str, handle: str) -> list[tuple[str, str]]:
     return links
 
 
+def reached_saved(links: list[tuple[str, str]], newest_id: int | None) -> bool:
+    """True once the last 3 posts on a page are all ones we already have; one isn't enough, since a thread can show an old post above a new one."""
+    ids = [int(link.split("/")[-1]) for link, posted in links]
+    return newest_id is not None and len(ids) >= 3 and max(ids[-3:]) <= newest_id
+
+
 def fetch_links(page, handle: str, newest_id: int | None) -> tuple[list[tuple[str, str]], bool]:
-    """Opens an account's timeline and scrolls until it reaches a post we already have (ID <= newest_id) or runs out of scrolls, saving each page gzipped.
+    """Opens an account's timeline and scrolls until it reaches posts we already have (IDs <= newest_id) or runs out of scrolls, saving each page gzipped.
     Returns the new (link, time) pairs and whether that overlap was reached (False = possible gap)."""
     page.goto(f"https://x.com/{handle}", wait_until="domcontentloaded")
     try:
@@ -83,10 +88,9 @@ def fetch_links(page, handle: str, newest_id: int | None) -> tuple[list[tuple[st
     for i in range(MAX_SCROLLS + 1):
         html = page.content()
         save_raw(TIMELINE_DIR / handle / f"{stamp}_{i}.html.gz", gzip.compress(html.encode("utf-8")))
-        for link, posted in parse_links(html, handle):
-            found[link] = posted
-        ids = [int(link.split("/")[-1]) for link in found]
-        if newest_id is not None and ids and min(ids) <= newest_id:
+        links = parse_links(html, handle)
+        found.update(links)
+        if reached_saved(links, newest_id):
             reached = True
             break
         page.mouse.wheel(0, random.randint(2000, 3500))

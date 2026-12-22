@@ -11,9 +11,23 @@ from news_terminal.sources import x_brightdata, x_crawler
 from news_terminal.store import db
 
 VERSION = "x_v1"
+# v1: HANDLES = ["DeItaone", "NickTimiraos"]
+# v2: the 14 trial accounts (picked 2026-12-21, about 370 posts a day)
 HANDLES = [
-    "DeItaone",       # squawk
-    "NickTimiraos",   # Fed reporter
+    "financialjuice",   # headlines
+    "LiveSquawk",       # headlines
+    "DeItaone",         # headlines
+    "ReutersBiz",       # business news
+    "NickTimiraos",     # Fed reporter
+    "BobEUnlimited",    # economy and markets
+    "elerianm",         # economy and markets
+    "WarrenPies",       # S&P 500 and the Fed
+    "RyanDetrick",      # stock market stats
+    "sentimentrader",   # market statistics
+    "jukan05",          # chips and AI
+    "JavierBlas",       # oil and commodities
+    "Brad_Setser",      # trade and the dollar
+    "josh_wingrove",    # White House
 ]
 GAPS_FILE = Path("data/state/x_gaps.txt")
 
