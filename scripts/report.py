@@ -31,7 +31,9 @@ NY = ZoneInfo("America/New_York")
 # v8: adds poll-fred
 # POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury", "poll-fred"]
 # v9: adds poll-refunding
-POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury", "poll-fred", "poll-refunding"]
+# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury", "poll-fred", "poll-refunding"]
+# v10: adds poll-x
+POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury", "poll-fred", "poll-refunding", "poll-x"]
 QUIET_LIMITS = {
     "cnbc": timedelta(hours=6),
     "whitehouse": timedelta(days=2),
@@ -53,10 +55,13 @@ QUIET_LIMITS = {
     "treasury_auctions": timedelta(days=5),
     "fred": timedelta(days=4),
     "treasury_qr": timedelta(days=100),
+    "x": timedelta(hours=12),   # longest silence across the 14 accounts, Dec 8-21, 2026: 5.5 hours
 }
 # v1: FEED_ONLY = ["cnbc"]
 # v2: adds bloomberg (headline and summary only)
-FEED_ONLY = ["cnbc", "bloomberg"]
+# FEED_ONLY = ["cnbc", "bloomberg"]
+# v3: adds x (about 1 post in 150 is only a link, with no text)
+FEED_ONLY = ["cnbc", "bloomberg", "x"]
 
 
 def read_since(now: datetime) -> datetime:

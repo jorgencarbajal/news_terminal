@@ -1,0 +1,20 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or poll-x.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   sudo cp deploy/poll-x.service deploy/poll-x.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only: uv sync, uv run playwright install --with-deps chrome, copy data/state/x_cookies.json from the laptop,
+#   run scripts/poll_x.py once by hand, then turn the timer on:  sudo systemctl enable --now poll-x.timer
+# Logs:                                 journalctl -u poll-x -n 50 --no-pager
+
+[Unit]
+Description=Poll the X accounts once
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/poll_x.py
+# a stuck browser would otherwise block every later run without being reported as failed
+TimeoutStartSec=45min

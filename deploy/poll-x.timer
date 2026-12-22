@@ -1,0 +1,16 @@
+# Runs poll-x.service. To install or update, see the comment at the top of poll-x.service.
+
+[Unit]
+Description=Run poll-x every 30 minutes 6:00-19:30 New York time on weekdays, every 2 hours otherwise
+
+[Timer]
+# every 30 min, Mon-Fri 6:00-19:30 New York time (handles daylight saving)
+OnCalendar=Mon..Fri 06..19:00/30 America/New_York
+# plus every 2 hours, all the time (nights and weekends)
+OnCalendar=00/2:00 America/New_York
+# start up to 5 minutes late, so the visits to X don't land on the exact minute
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target
