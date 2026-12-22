@@ -11,6 +11,7 @@ dependencies = [
     "matplotlib>=3.11.2",
     "pandas>=3.1.1",
     "pgvector>=0.5.1",
+    "playwright>=1.66.1",
     "psycopg[binary]>=3.3.8",
     "pyarrow>=26.0.1",
     "pypdf>=7.4.1",
@@ -42,9 +43,7 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [dependency-groups]
-crawler = [
-    "playwright>=1.66.1",
-]
+crawler = []
 dev = [
     "pytest>=9.2.0",
 ]
