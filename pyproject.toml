@@ -6,21 +6,13 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "beautifulsoup4>=4.15.0",
-    "bertopic>=0.17.4",
-    "exchange-calendars>=4.13.3",
-    "matplotlib>=3.11.2",
     "pandas>=3.1.1",
-    "pgvector>=0.5.1",
     "playwright>=1.66.1",
     "psycopg[binary]>=3.3.8",
     "pyarrow>=26.0.1",
     "pypdf>=7.4.1",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
-    "scipy>=1.18.1",
-    "sentence-transformers>=6.3.0",
-    "torch>=2.15.0",
-    "transformers>=5.22.2",
 ]
 
 # Makes `news_terminal` importable (e.g., `uv run python -m news_terminal.backfill`).
@@ -32,18 +24,7 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/news_terminal"]
 
-[tool.uv.sources]
-torch = [
-    { index = "pytorch-cpu", marker = "sys_platform == 'linux'" },
-]
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
-
 [dependency-groups]
-crawler = []
 dev = [
     "pytest>=9.2.0",
 ]

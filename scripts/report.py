@@ -15,25 +15,7 @@ STATE_FILE = Path("data/state/last_report.txt")
 RAW_DIR = Path("data/raw")
 NY = ZoneInfo("America/New_York")
 
-# v1: POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr"]
-# v2: adds poll-bloomberg
-# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg"]
-# v3: adds poll-ecb
-# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb"]
-# v4: adds poll-boe
-# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe"]
-# v5: adds poll-boj
-# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj"]
-# v6: adds poll-fed-regional
-# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional"]
-# v7: adds poll-treasury
-# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury"]
-# v8: adds poll-fred
-# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury", "poll-fred"]
-# v9: adds poll-refunding
-# POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury", "poll-fred", "poll-refunding"]
-# v10: adds poll-x
-POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury", "poll-fred", "poll-refunding", "poll-x"]
+POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury", "poll-fred", "poll-refunding", "poll-x", "gapfill-edgar"]
 QUIET_LIMITS = {
     "cnbc": timedelta(hours=6),
     "whitehouse": timedelta(days=2),
@@ -57,10 +39,7 @@ QUIET_LIMITS = {
     "treasury_qr": timedelta(days=100),
     "x": timedelta(hours=12),   # longest silence across the 14 accounts, Dec 8-21, 2026: 5.5 hours
 }
-# v1: FEED_ONLY = ["cnbc"]
-# v2: adds bloomberg (headline and summary only)
-# FEED_ONLY = ["cnbc", "bloomberg"]
-# v3: adds x (about 1 post in 150 is only a link, with no text)
+# posts that could have an empty body when nothing is wrong
 FEED_ONLY = ["cnbc", "bloomberg", "x"]
 
 
@@ -85,21 +64,6 @@ def source_stats(conn: psycopg.Connection, since: datetime) -> list[tuple]:
     """
     one row per source: (source, total, new, newest collected_at, new empty bodies)
     """
-    # v1: articles only
-    # return conn.execute(
-    #     """
-    #     SELECT source,
-    #            count(*),
-    #            count(*) FILTER (WHERE collected_at > %(since)s),
-    #            max(collected_at),
-    #            count(*) FILTER (WHERE collected_at > %(since)s AND body = '')
-    #     FROM articles
-    #     GROUP BY source
-    #     ORDER BY source
-    #     """,
-    #     {"since": since},
-    # ).fetchall()
-    # v2: also counts the number tables (observations by source, auctions as one source); they have no body, so empty = 0
     return conn.execute(
         """
         SELECT source,
