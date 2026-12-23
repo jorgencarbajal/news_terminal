@@ -30,10 +30,11 @@ def fake_get(monkeypatch):
     return install
 
 
-# 24 series, no repeats
+# 52 series, no repeats, and every LATEST_ONLY name is one of them
 def test_series():
-    assert len(fred.SERIES) == 24
-    assert len(set(fred.SERIES)) == 24
+    assert len(fred.SERIES) == 52
+    assert len(set(fred.SERIES)) == 52
+    assert fred.LATEST_ONLY <= set(fred.SERIES)
 
 
 # August 2026 payrolls: first print and two revisions, each its own row dated by its release
@@ -60,6 +61,15 @@ def test_parse_missing_and_latest():
     assert rows[-1] == (date(2026, 12, 17), 3.71, date(2026, 12, 17))
 
 
+# existing home sales (asked on Dec 23): 14 months, the first one blank, and every vintage is the day we asked
+def test_parse_latest_only():
+    rows = load("fred_existing_homes.json")
+    assert len(rows) == 14
+    assert rows[0] == (date(2025, 10, 1), None, date(2026, 12, 23))
+    assert rows[-1] == (date(2026, 11, 1), 3490000.0, date(2026, 12, 23))
+    assert {vintage for obs_date, value, vintage in rows} == {date(2026, 12, 23)}
+
+
 # fetch_observations asks for the last 5 years, with the vintage window starting the same day
 def test_fetch_observations_params(monkeypatch):
     calls = []
@@ -70,6 +80,15 @@ def test_fetch_observations_params(monkeypatch):
     assert params == {"series_id": "PAYEMS", "observation_start": "2021-12-19", "realtime_start": "2021-12-19",
                       "realtime_end": "9999-12-31"}
     assert folder == fred.FRED_DIR / "PAYEMS"
+
+
+# LATEST_ONLY series are asked for without the realtime settings, so FRED sends only today's numbers
+def test_fetch_observations_latest_only(monkeypatch):
+    calls = []
+    monkeypatch.setattr(fred, "fetch", lambda endpoint, params, folder: calls.append(params) or b"")
+    for series in sorted(fred.LATEST_ONLY):
+        fred.fetch_observations(series, date(2026, 12, 18))
+    assert calls == [{"series_id": s, "observation_start": "2021-12-19"} for s in sorted(fred.LATEST_ONLY)]
 
 
 # a raw copy is saved gzipped the first time, not again for the same answer, and again when it changes

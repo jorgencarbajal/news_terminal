@@ -23,7 +23,15 @@ SERIES = [
     "DFF", "SOFR", "WALCL",                                           # Fed and money: fed funds, SOFR, Fed balance sheet
     "VIXCLS",                                                         # fear gauge: VIX
     "BAMLH0A0HYM2", "BAMLC0A0CM", "BAMLH0A1HYBB", "BAMLH0A2HYB", "BAMLH0A3HYC",  # ICE BofA spreads: high yield, investment grade, BB, B, CCC
+    "MORTGAGE30US", "PERMIT", "HOUST", "HSN1F", "MSACSR",             # housing: mortgage rate, permits, starts, new home sales, months of supply
+    "EXHOSLUSM495S", "HOSMEDUSM052N", "CSUSHPISA", "ACTLISCOUUS", "DRSFRMACBS",  # housing: existing home sales and price, Case-Shiller, listings, late mortgages
+    "DRTSCILM", "DRTSCIS", "SUBLPDRCSN", "DRTSCLCC",                  # banks tightening: large companies, small companies, commercial property, credit cards
+    "DRBLACBS", "DRCRELEXFACBS", "DRCCLACBS",                         # paid late: business loans, commercial property, credit cards
+    "BAA10Y", "DCPN3M", "NFCI",                                       # credit stress: corporate bond spread, 90-day company borrowing, Chicago Fed index
+    "WRESBAL", "WTREGEN", "RRPONTSYD", "IORB",                        # cash: banks' cash at the Fed, Treasury's account, reverse repo, rate paid to banks
+    "DPSACBW027SBOG", "TOTBKCR", "TOTLL", "WLCFLPCL",                 # banks: deposits, loans plus bonds, loans only, discount window
 ]
+LATEST_ONLY = {"EXHOSLUSM495S", "HOSMEDUSM052N", "NFCI"}
 
 
 def fetch(endpoint: str, params: dict, folder: Path) -> bytes:
@@ -45,10 +53,12 @@ def fetch(endpoint: str, params: dict, folder: Path) -> bytes:
 
 def fetch_observations(series: str, today: date) -> bytes:
     """
-    downloads every version of one series' numbers from the last 5 years (data and vintage windows start on the same day) and returns the raw JSON
+    downloads one series' numbers from the last 5 years (every version, or only today's numbers for LATEST_ONLY series) and returns the raw JSON
     """
     start = (today - WINDOW).isoformat()
-    params = {"series_id": series, "observation_start": start, "realtime_start": start, "realtime_end": "9999-12-31"}
+    params = {"series_id": series, "observation_start": start}
+    if series not in LATEST_ONLY:
+        params |= {"realtime_start": start, "realtime_end": "9999-12-31"}
     return fetch("series/observations", params, FRED_DIR / series)
 
 
