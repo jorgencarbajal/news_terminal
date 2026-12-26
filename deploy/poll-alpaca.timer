@@ -1,0 +1,15 @@
+# Runs poll-alpaca.service. To install or update, see the comment at the top of poll-alpaca.service.
+
+[Unit]
+Description=Run poll-alpaca every 30 minutes while the US market is open, plus once in the evening (New York time)
+
+[Timer]
+# weekdays, New York time: Alpaca holds bars back 15 minutes, so the 9:30-10:00 bar is pulled at 10:17 and the 15:30-16:00 bar at 16:17;
+# 20:20 is the evening run (full day, daily bars, corporate actions), after late trading ends at 20:00
+OnCalendar=Mon..Fri 10..16:17 America/New_York
+OnCalendar=Mon..Fri 10..15:47 America/New_York
+OnCalendar=Mon..Fri 20:20 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target

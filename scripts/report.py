@@ -15,7 +15,7 @@ STATE_FILE = Path("data/state/last_report.txt")
 RAW_DIR = Path("data/raw")
 NY = ZoneInfo("America/New_York")
 
-POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury", "poll-fred", "poll-refunding", "poll-x", "gapfill-edgar"]
+POLLERS = ["poll-fed", "poll-cnbc", "poll-whitehouse", "poll-fedreg", "poll-truthsocial", "poll-edgar", "poll-ustr", "poll-bloomberg", "poll-ecb", "poll-boe", "poll-boj", "poll-fed-regional", "poll-treasury", "poll-fred", "poll-refunding", "poll-x", "poll-alpaca", "gapfill-edgar"]
 QUIET_LIMITS = {
     "cnbc": timedelta(hours=6),
     "whitehouse": timedelta(days=2),
@@ -38,6 +38,8 @@ QUIET_LIMITS = {
     "fred": timedelta(days=4),
     "treasury_qr": timedelta(days=100),
     "x": timedelta(hours=12),   # longest silence across the 14 accounts, Dec 8-21, 2026: 5.5 hours
+    "prices_spy": timedelta(days=4),   # a long weekend is about 3.6 days
+    "corporate_actions": timedelta(days=5),
 }
 # posts that could have an empty body when nothing is wrong
 FEED_ONLY = ["cnbc", "bloomberg", "x"]
@@ -80,6 +82,16 @@ def source_stats(conn: psycopg.Connection, since: datetime) -> list[tuple]:
         UNION ALL
         SELECT 'treasury_auctions', count(*), count(*) FILTER (WHERE collected_at > %(since)s), max(collected_at), 0
         FROM auctions
+        HAVING count(*) > 0
+        UNION ALL
+        -- prices gets about 130,000 rows a day, too many to count every hour, so SPY stands in for all of it
+        SELECT 'prices_spy', count(*), count(*) FILTER (WHERE collected_at > %(since)s), max(collected_at), 0
+        FROM prices
+        WHERE symbol = 'SPY'
+        HAVING count(*) > 0
+        UNION ALL
+        SELECT 'corporate_actions', count(*), count(*) FILTER (WHERE collected_at > %(since)s), max(collected_at), 0
+        FROM corporate_actions
         HAVING count(*) > 0
         ORDER BY 1
         """,

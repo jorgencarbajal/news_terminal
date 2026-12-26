@@ -49,3 +49,34 @@ CREATE TABLE IF NOT EXISTS auctions (
     collected_at      TIMESTAMPTZ NOT NULL,
     UNIQUE (cusip, auction_date, version)
 );
+
+CREATE TABLE IF NOT EXISTS prices (
+    symbol              TEXT NOT NULL,
+    timeframe           TEXT NOT NULL,
+    start_at            TIMESTAMPTZ NOT NULL,
+    open                DOUBLE PRECISION NOT NULL,
+    high                DOUBLE PRECISION NOT NULL,
+    low                 DOUBLE PRECISION NOT NULL,
+    close               DOUBLE PRECISION NOT NULL,
+    volume              BIGINT NOT NULL,
+    trades              INTEGER NOT NULL,
+    vwap                DOUBLE PRECISION,
+    source              TEXT NOT NULL,
+    version             TEXT NOT NULL,
+    collected_at        TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (symbol, timeframe, start_at, source, version)  
+);
+
+CREATE TABLE IF NOT EXISTS corporate_actions (
+    source_id           TEXT NOT NULL,
+    action_type         TEXT NOT NULL,
+    symbol              TEXT NOT NULL,
+    process_date        DATE NOT NULL,
+    ex_date             DATE,
+    raw                 JSONB NOT NULL,
+    source              TEXT NOT NULL,
+    version             TEXT NOT NULL,
+    collected_at        TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (source, source_id, version)
+);
+

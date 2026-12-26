@@ -1,0 +1,19 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or poll-alpaca.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   grep -c "^ALPACA_API_" .env    (should print 2; if not, add ALPACA_API_KEY and ALPACA_API_SECRET first)
+#   .venv/bin/python -c "from news_terminal.store import db; db.create_tables()"    (first time: creates the prices and corporate_actions tables)
+#   sudo cp deploy/poll-alpaca.service deploy/poll-alpaca.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only, turn the timer on:  sudo systemctl enable --now poll-alpaca.timer
+# Logs:                                 journalctl -u poll-alpaca -n 50 --no-pager
+
+[Unit]
+Description=Poll Alpaca prices and corporate actions once
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/poll_alpaca.py

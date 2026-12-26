@@ -129,3 +129,37 @@ def insert_auction(conn: psycopg.Connection, auction: dict, version: str) -> boo
         row,
     )
     return cur.rowcount == 1
+
+
+def insert_prices(conn: psycopg.Connection, rows: list[tuple], timeframe: str, source: str, version: str) -> int:
+    """
+    Save many price bars at once, skipping any already saved. Returns how many rows were added.
+    """
+    cur = conn.cursor()
+    cur.executemany(
+        """
+        INSERT INTO prices (symbol, start_at, open, high, low, close, volume, trades, vwap,
+                            timeframe, source, version, collected_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+        ON CONFLICT DO NOTHING
+        """,
+        [row + (timeframe, source, version) for row in rows],
+    )
+    return cur.rowcount
+
+
+def insert_corporate_actions(conn: psycopg.Connection, actions: list[dict], source: str, version: str) -> int:
+    """
+    Save many corporate actions (splits, dividends, mergers, ...) at once, skipping any already saved. Returns how many rows were added.
+    """
+    cur = conn.cursor()
+    cur.executemany(
+        """
+        INSERT INTO corporate_actions (source_id, action_type, symbol, process_date, ex_date, raw, 
+                                        source, version, collected_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, now())
+        ON CONFLICT DO NOTHING
+        """,
+        [(a["source_id"], a["action_type"], a["symbol"], a["process_date"], a["ex_date"], Jsonb(a["raw"]), source, version) for a in actions],
+    )
+    return cur.rowcount
