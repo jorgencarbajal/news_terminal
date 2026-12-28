@@ -66,6 +66,7 @@ def test_fetch_symbols(raw_dir, fake_pages):
     calls = fake_pages([b'[{"symbol": "KO", "exchange": "NYSE"}, {"symbol": "ARWYF", "exchange": "OTC"}, {"symbol": "AAPL", "exchange": "NASDAQ"}]'])
     assert alpaca.fetch_symbols(date(2026, 12, 21)) == ["AAPL", "KO"]
     assert alpaca.fetch_symbols(date(2026, 12, 21)) == ["AAPL", "KO"]
+    assert alpaca.fetch_exchanges(date(2026, 12, 21)) == {"KO": "NYSE", "ARWYF": "OTC", "AAPL": "NASDAQ"}
     assert len(calls) == 1
     assert (raw_dir / "symbols" / "2026-12-21.json.gz").exists()
 

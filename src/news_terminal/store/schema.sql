@@ -80,3 +80,13 @@ CREATE TABLE IF NOT EXISTS corporate_actions (
     PRIMARY KEY (source, source_id, version)
 );
 
+CREATE TABLE IF NOT EXISTS internals (
+    timeframe           TEXT NOT NULL,
+    measured_at         TIMESTAMPTZ NOT NULL,
+    exchange            TEXT NOT NULL,
+    measure             TEXT NOT NULL,
+    value               DOUBLE PRECISION NOT NULL,
+    version             TEXT NOT NULL,
+    calculated_at       TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (timeframe, measured_at, exchange, measure, version)
+);

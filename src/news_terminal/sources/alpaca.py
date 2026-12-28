@@ -30,15 +30,22 @@ def fetch_page(url: str, params: dict) -> bytes:
     return resp.content
 
 
-def fetch_symbols(today: date) -> list[str]:
+def fetch_exchanges(today: date) -> dict[str, str]:
     """
-    returns every active US-listed stock and ETF symbol; downloads Alpaca's list once a day and reuses the saved copy after that
+    returns the exchange of every active stock and ETF, e.g. {"AAPL": "NASDAQ"}; downloads Alpaca's list once a day and reuses the saved copy after that
     """
     path = ALPACA_DIR / "symbols" / f"{today.isoformat()}.json.gz"
     if not path.exists():
         save_raw(path, gzip.compress(fetch_page(ASSETS_URL, {"status": "active", "asset_class": "us_equity"})))
     assets = json.loads(gzip.decompress(path.read_bytes()))
-    return sorted(a["symbol"] for a in assets if a["exchange"] != "OTC")
+    return {a["symbol"]: a["exchange"] for a in assets}
+
+
+def fetch_symbols(today: date) -> list[str]:
+    """
+    returns every active US-listed stock and ETF symbol, leaving out OTC ones
+    """
+    return sorted(symbol for symbol, exchange in fetch_exchanges(today).items() if exchange != "OTC")
 
 
 def fetch_bars(symbols: list[str], timeframe: str, start: datetime, end: datetime) -> bytes:

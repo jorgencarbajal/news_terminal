@@ -3,7 +3,7 @@ import psycopg
 
 from pathlib import Path
 from psycopg.types.json import Jsonb
-from datetime import date
+from datetime import date, datetime
 from dotenv import load_dotenv
 from dataclasses import asdict
 
@@ -161,5 +161,21 @@ def insert_corporate_actions(conn: psycopg.Connection, actions: list[dict], sour
         ON CONFLICT DO NOTHING
         """,
         [(a["source_id"], a["action_type"], a["symbol"], a["process_date"], a["ex_date"], Jsonb(a["raw"]), source, version) for a in actions],
+    )
+    return cur.rowcount
+
+
+def insert_internals(conn: psycopg.Connection, rows: list[tuple], timeframe: str, measured_at: datetime, version: str) -> int:
+    """
+    Save one moment's market internals, skipping any already saved. Returns how many rows were added.
+    """
+    cur = conn.cursor()
+    cur.executemany(
+        """
+        INSERT INTO internals (exchange, measure, value, timeframe, measured_at, version, calculated_at)
+        VALUES (%s, %s, %s, %s, %s, %s, now())
+        ON CONFLICT DO NOTHING
+        """,
+        [row + (timeframe, measured_at, version) for row in rows],
     )
     return cur.rowcount
