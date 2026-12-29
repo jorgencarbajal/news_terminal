@@ -1,0 +1,12 @@
+# Runs poll-calendar.service. To install or update, see the comment at the top of poll-calendar.service.
+
+[Unit]
+Description=Run poll-calendar on the 1st of every month at 6:00 New York time
+
+[Timer]
+# each run saves the next 365 days, so a missed month leaves no gap
+OnCalendar=*-*-01 06:00 America/New_York
+Persistent=true
+
+[Install]
+WantedBy=timers.target

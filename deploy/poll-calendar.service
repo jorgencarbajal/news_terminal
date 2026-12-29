@@ -1,0 +1,19 @@
+# This repo copy is not live: systemd reads /etc/systemd/system/.
+# After changing this file or poll-calendar.timer, on Kepler run:
+#   cd ~/apps/news_terminal && git pull
+#   .venv/bin/python -c "from news_terminal.store import db; db.create_tables()"    (first time: creates the homepage_tickers and market_days tables)
+#   .venv/bin/python scripts/poll_calendar.py    (first time: fills the calendar without waiting for the 1st)
+#   sudo cp deploy/poll-calendar.service deploy/poll-calendar.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload
+# First time only, turn the timer on:  sudo systemctl enable --now poll-calendar.timer
+# Logs:                                 journalctl -u poll-calendar -n 50 --no-pager
+
+[Unit]
+Description=Pull the US market calendar once
+
+[Service]
+Type=oneshot
+User=jorgencarbajal
+WorkingDirectory=/home/jorgencarbajal/apps/news_terminal
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/jorgencarbajal/apps/news_terminal/.venv/bin/python scripts/poll_calendar.py

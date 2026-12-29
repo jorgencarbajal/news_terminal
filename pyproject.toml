@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "beautifulsoup4>=4.15.0",
+    "fastapi>=0.170.3",
     "pandas>=3.1.1",
     "playwright>=1.66.1",
     "psycopg[binary]>=3.3.8",
@@ -13,6 +14,7 @@ dependencies = [
     "pypdf>=7.4.1",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
+    "uvicorn>=0.58.0",
 ]
 
 # Makes `news_terminal` importable (e.g., `uv run python -m news_terminal.backfill`).
@@ -26,6 +28,7 @@ packages = ["src/news_terminal"]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pytest>=9.2.0",
 ]
 

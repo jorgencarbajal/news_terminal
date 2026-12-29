@@ -90,3 +90,15 @@ CREATE TABLE IF NOT EXISTS internals (
     calculated_at       TIMESTAMPTZ NOT NULL,
     PRIMARY KEY (timeframe, measured_at, exchange, measure, version)
 );
+
+CREATE TABLE IF NOT EXISTS homepage_tickers (
+    symbol              TEXT PRIMARY KEY,
+    position            INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS market_days (
+    day                 DATE PRIMARY KEY,
+    open_at             TIMESTAMPTZ NOT NULL,
+    close_at            TIMESTAMPTZ NOT NULL,
+    collected_at        TIMESTAMPTZ NOT NULL
+);

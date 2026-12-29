@@ -179,3 +179,18 @@ def insert_internals(conn: psycopg.Connection, rows: list[tuple], timeframe: str
         [row + (timeframe, measured_at, version) for row in rows],
     )
     return cur.rowcount
+
+
+def replace_market_days(conn: psycopg.Connection, rows: list[tuple], start: date) -> int:
+    """
+    Replace the saved market days from start onward with the newly pulled ones. Returns how many rows were saved; an empty pull changes nothing.
+    """
+    if not rows:
+        return 0
+    cur = conn.cursor()
+    cur.execute("DELETE from market_days WHERE day >= %s", (start, ))
+    cur.executemany(
+        "INSERT INTO market_days (day, open_at, close_at, collected_at) VALUES (%s, %s, %s, now())",
+        rows,
+    )
+    return cur.rowcount
