@@ -2,9 +2,14 @@
 from news_terminal.sources import x_crawler
 
 
+# v1: X's old layout
+# def post(id, handle="me", context=""):
+#     social = f'<div data-testid="socialContext">{context}</div>' if context else ""
+#     return f'<article data-testid="tweet">{social}<a href="/{handle}/status/{id}"><time datetime="2026-12-21T00:00:00.000Z"></time></a></article>'
+# v2: X's new layout (2026-12-31)
 def post(id, handle="me", context=""):
-    social = f'<div data-testid="socialContext">{context}</div>' if context else ""
-    return f'<article data-testid="tweet">{social}<a href="/{handle}/status/{id}"><time datetime="2026-12-21T00:00:00.000Z"></time></a></article>'
+    social = f'<div id="_R_{id}_-social">{context}</div>' if context else ""
+    return f'<div role="article" data-href="/{handle}/status/{id}"><article role="none">{social}</article></div>'
 
 
 class FakePage:

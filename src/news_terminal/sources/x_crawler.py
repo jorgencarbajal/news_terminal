@@ -55,16 +55,26 @@ def parse_links(html: str, handle: str) -> list[tuple[str, str]]:
     """Returns (post link, post time) for each of the account's own posts on a timeline page, skipping ads, the pinned post and reposts."""
     soup = BeautifulSoup(html, "html.parser")
     links = []
-    for article in soup.select('article[data-testid="tweet"]'):
-        time = article.find("time")
-        if time is None:
+    # for article in soup.select('article[data-testid="tweet"]'):
+    #     time = article.find("time")
+    #     if time is None:
+    #         continue
+    #     if article.select_one('[data-testid="socialContext"]'):   # "Pinned" or "... reposted"
+    #         continue
+    #     href = time.find_parent("a")["href"]
+    #     if href.split("/")[1].lower() != handle.lower():
+    #         continue
+    #     links.append(("https://x.com" + href, time["datetime"]))
+# v2: X's new layout (2026-12-31); comment out the old loop above this
+    for article in soup.select('div[role="article"][data-href]'):
+        if article.select_one('[id$="-social"]'):   # "Pinned" or "... reposted"
             continue
-        if article.select_one('[data-testid="socialContext"]'):   # "Pinned" or "... reposted"
-            continue
-        href = time.find_parent("a")["href"]
+        href = article["data-href"]
         if href.split("/")[1].lower() != handle.lower():
             continue
-        links.append(("https://x.com" + href, time["datetime"]))
+        ms = (int(href.split("/")[-1]) >> 22) + 1288834974657   # the post ID contains its  time
+        links.append(("https://x.com" + href, datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat()))
+    
     return links
 
 
@@ -79,7 +89,9 @@ def fetch_links(page, handle: str, newest_id: int | None) -> tuple[list[tuple[st
     Returns the new (link, time) pairs and whether that overlap was reached (False = possible gap)."""
     page.goto(f"https://x.com/{handle}", wait_until="domcontentloaded")
     try:
-        page.wait_for_selector('article[data-testid="tweet"]', timeout=30_000)
+        # v1: page.wait_for_selector('article[data-testid="tweet"]', timeout=30_000)
+        # v2: X's new layout (2026-12-31)
+        page.wait_for_selector('div[role="article"][data-href]', timeout=30_000)
     except Exception:
         page.screenshot(path=f"data/state/x_fail_{handle}.png", full_page=True)
         raise
